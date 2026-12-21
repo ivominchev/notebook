@@ -105,6 +105,39 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tools .sw{border-color:#222428;margin:0 2px}
 .tools #cpick{width:30px;height:30px}
 #widLine{display:block;width:30px;border-radius:4px;background:#fff;height:3px}
+.tpanel{position:fixed;z-index:42;width:min(330px,94vw);max-height:84vh;overflow:auto;background:#2a2b2f;color:#f4f4f4;border-radius:26px;padding:14px 16px 16px;box-shadow:0 10px 36px #000b}
+.tpanel[hidden]{display:none}
+.tpanel .tp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:17px}
+.tpanel .tpx{background:#ffffff1f;border:0;color:#fff;width:38px;height:38px;border-radius:50%;padding:0}
+.tpanel .tp-s,.tpanel .tg,.tpanel .tpwide{display:none}
+.tpanel[data-mode=pen] .m-pen,.tpanel[data-mode=hl] .m-hl,.tpanel[data-mode=er] .m-er{display:flex}
+.tpanel .tips{gap:8px;padding:8px 0 4px}
+.tpanel .tpTip{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:#ffffff12;border:2px solid transparent;color:#f4f4f4;border-radius:16px;padding:10px 4px;min-height:0}
+.tpanel .tpTip small{font-size:11px;color:#c9cbd2}
+.tpanel .tpTip.on{border-color:#6ea0ff;background:#6ea0ff26}
+.tpanel .slid{align-items:center;gap:8px;padding:8px 0}
+.tpanel .slid input[type=range]{flex:1;min-width:0;padding:0;accent-color:#6ea0ff;background:transparent;border:0}
+.tpanel .slid .lbl{min-width:68px;font-size:14px}
+.tpanel .stp{background:#ffffff1a;border:0;color:#fff;width:36px;height:36px;border-radius:50%;padding:0;font-size:20px;line-height:1}
+.tpanel .bub{min-width:38px;text-align:center;background:#ffffff26;border-radius:14px;padding:4px 6px;font-size:13px}
+.tpanel .tg{justify-content:space-between;align-items:center;padding:12px 0;font-size:15px;cursor:pointer}
+.tpanel .tg input{position:absolute;opacity:0;pointer-events:none}
+.tpanel .tg i{width:46px;height:26px;border-radius:13px;background:#55585f;position:relative;flex:none;transition:background .15s}
+.tpanel .tg i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.tpanel .tg input:checked+i{background:#3b82f6}
+.tpanel .tg input:checked+i:after{transform:translateX(20px)}
+.tpanel .cols{flex-wrap:wrap;gap:8px;padding:8px 0}
+.tpanel .cols button,.tpanel .cols label{width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid #2a2b2f;box-shadow:0 0 0 1px #ffffff40}
+.tpanel .cols button.on{box-shadow:0 0 0 3px #6ea0ff}
+.tpanel .cols label{display:block;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);position:relative;overflow:hidden;cursor:pointer}
+.tpanel .cols label input{position:absolute;inset:-6px;opacity:0;width:44px;height:44px;cursor:pointer}
+.tpanel #pv{width:100%;height:52px;background:#fff;border-radius:12px;border:0}
+.tpanel .radios{flex-direction:column;gap:6px;padding:8px 0}
+.tpanel .radios label{display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:12px;cursor:pointer;flex-wrap:wrap}
+.tpanel .radios input{accent-color:#6ea0ff;width:20px;height:20px;padding:0}
+.tpanel .radios small{flex:0 0 100%;margin-left:32px;margin-top:-6px;color:#c9cbd2;font-size:12px}
+.tpanel .tpwide{justify-content:center;width:100%;margin-top:8px;background:#ffffff1a;border:0;color:#fff;min-height:46px;border-radius:14px;font-size:16px}
+.tpanel .tpwide.warn{background:#c0392b}
 .tpop{min-width:270px}.tpop .wrap{justify-content:space-between;margin-bottom:6px}.tpop .wrap input[type=range]{width:150px}
 .tpop #pv{width:100%;height:50px}
 .dmenu{position:fixed;z-index:42;min-width:290px;max-width:94vw;background:#232427;color:#f4f4f4;border-radius:22px;padding:8px;box-shadow:0 8px 30px #000a;display:flex;flex-direction:column}
@@ -212,10 +245,34 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
     <button class="ic" id="recBtn" title="Превърни почерка в текст"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><text x="12" y="15.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">abc</text></svg></button>
     <button class="ic" id="scrollBtn" title="Пръстът превърта листа вместо да рисува">✋</button>
   </div>
-  <div class="erapop tpop" id="toolPop" hidden>
-    <label class="wrap">Дебелина <input type="range" id="wid" min="1" max="12" step="0.5" value="3" aria-label="Дебелина"><span class="v" id="widv">3</span></label>
-    <label class="wrap" id="angWrap" style="display:none">Ъгъл <input type="range" id="ang" min="0" max="175" step="5" value="40"><span class="v" id="angv">40</span>°</label>
-    <canvas id="pv" width="240" height="72" title="Как изглежда линията"></canvas>
+  <div class="tpanel" id="toolPop" hidden data-mode="pen">
+    <div class="tp-h"><b id="tpTitle">Перо</b><button class="tpx" id="tpClose" aria-label="Затвори">✕</button></div>
+    <div class="tp-s m-pen tips">
+      <button data-k="p" class="tpTip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2 2 0 013 3L8 18.5z"/><path d="M14 6.5l3.5 3.5"/></svg><small>Перо</small></button>
+      <button data-k="m" class="tpTip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1.5-5L15 5.5a2.5 2.5 0 013.5 3.5L10 17.5z"/><path d="M4 21h9"/></svg><small>Фломастер</small></button>
+      <button data-k="c" class="tpTip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l6 6-6 12-6-12z"/><path d="M12 9v5"/></svg><small>Широк връх</small></button>
+    </div>
+    <div class="tp-s m-pen m-hl m-er slid">
+      <button class="stp" id="widMinus" aria-label="По-тънко">−</button>
+      <input type="range" id="wid" min="1" max="12" step="0.5" value="3" aria-label="Дебелина">
+      <button class="stp" id="widPlus" aria-label="По-дебело">+</button>
+      <span class="bub" id="widv">3</span>
+    </div>
+    <div class="tp-s m-pen slid" id="angWrap" style="display:none">
+      <span class="lbl">Ъгъл</span><input type="range" id="ang" min="0" max="175" step="5" value="40"><span class="bub" id="angv">40</span>
+    </div>
+    <div class="tp-s m-hl slid">
+      <span class="lbl">Плътност</span><input type="range" id="hlO" min="10" max="100" step="5" value="32"><span class="bub" id="hlOv">32</span>
+    </div>
+    <label class="tg m-pen m-hl"><span>Изправяне на линии и фигури</span><input type="checkbox" id="snapTg"><i></i></label>
+    <div class="tp-s m-pen m-hl cols" id="tpCols"></div>
+    <div class="tp-s m-pen m-hl"><canvas id="pv" width="240" height="72" title="Как изглежда линията"></canvas></div>
+    <div class="tp-s m-er radios">
+      <label><input type="radio" name="erm" id="erP" value="part"><span>Гума за област</span><small>трие само под върха</small></label>
+      <label><input type="radio" name="erm" id="erL" value="line"><span>Гума за линия</span><small>трие цялата линия</small></label>
+    </div>
+    <label class="tg m-er"><span>Трие само маркер</span><input type="checkbox" id="onlyH"><i></i></label>
+    <button class="tpwide m-er" id="eraAll">Изтрий целия почерк</button>
   </div>
   <div class="dmenu" id="dmenu" hidden>
     <button class="mi" id="miSearch"><span>Търсене</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
@@ -264,7 +321,7 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
     </div>
   </div>
   <div class="scroller" id="scroller">
-    <div class="erapop" id="eraPop" hidden><button id="eaPart">✂️ Трие под върха</button><button id="eaLine">➖ Трие цяла линия</button></div>
+    
     <div class="paper" id="paper"><canvas id="cv"></canvas><canvas id="ov"></canvas><div id="tl"></div></div>
   </div>
 </main>
@@ -314,7 +371,7 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
 const $=id=>document.getElementById(id);
 const W=1200, SC=1.5, PAGE=850, LS="rb_notes_v1", LSS="rb_settings_v1";
 const cv=$("cv"), ctx=cv.getContext("2d");
-let notes=[], cur=null, tip="p", ang=40, eraseMode="part", erasing=false, color="#111111", size=3, snap=true, scrollMode=false;
+let notes=[], cur=null, tip="p", ang=40, eraseMode="part", erasing=false, color="#111111", size=3, snap=true, scrollMode=false, hlO=32, eraseOnlyH=false;
 let col=null, dirty=false, drawing=null, hist=[], redoS=[], saveT=null, seenPen=false, migrated=false;
 const synced=new Set();
 
@@ -350,7 +407,7 @@ function mid(p,i,j){return [(p[i]+p[j])/2,(p[i+1]+p[j+1])/2]}
 function setStyle(x,s,ov){
   const k=K[s.k||"p"];
   x.strokeStyle=x.fillStyle=ov||s.c; x.lineCap=s.g?"round":(k.cap||"round"); x.lineJoin="round";
-  x.globalAlpha=ov?1:(k.a||1);
+  x.globalAlpha=ov?1:(s.o!=null?s.o:(k.a||1));
 }
 // плавен сегмент j: от средата на (j-1,j) през контролна точка j до средата на (j,j+1)
 function segPath(x,p,j){
@@ -461,7 +518,7 @@ function eraseRadius(){return eraseMode==="part"?Math.max(8,6+size*2.5):14}
 function eraseAt(pt){
   const R=eraseRadius(); let changed=false; const out=[];
   for(const s of cur.strokes){
-    if(!hitStroke(s,pt,R)){out.push(s);continue}
+    if(!hitStroke(s,pt,R)||(eraseOnlyH&&s.k!=="h")){out.push(s);continue}
     changed=true;
     if(eraseMode!=="part") continue;                         // цяла линия: махаме я
     const d=densStroke(s),n=d.length/3; let run=[];
@@ -660,7 +717,7 @@ cv.addEventListener("pointerdown",e=>{
   const penBtn=btnBits(e)||hoverPress||penAsTouch;
   const erase=erasing||penBtn;
   window.__rbLog&&window.__rbLog("=> "+(erase?"ГУМА":"РИСУВАНЕ")+" (penAsTouch="+penAsTouch+", hov.b="+hov.b+", seenPen="+seenPen+")");
-  drawing={id:e.pointerId,erase,s:erase?null:{c:color,w:size,k:tip,a:ang,p:[]},sm:null};
+  drawing={id:e.pointerId,erase,s:erase?null:{c:color,w:size,k:tip,a:ang,o:(tip==="h"?hlO/100:null),p:[]},sm:null};
   if(tempErase) clearTimeout(eraseT);
   if(!erase) cur.strokes.push(drawing.s);
   else if(penBtn) toast("Гума");
@@ -1578,9 +1635,9 @@ function drawPreview(){
   const c=$("pv"),x=c.getContext("2d"); x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,c.width,c.height);
   x.setTransform(2,0,0,2,0,0);
   const p=[]; for(let i=0;i<=24;i++){const t=i/24;p.push(10+t*100,18+Math.sin(t*6.5)*8,35+Math.sin(t*Math.PI)*50)}
-  drawStroke(x,{c:color,w:size,k:tip,a:ang,p},null);
+  drawStroke(x,{c:color,w:size,k:tip,a:ang,o:(tip==="h"?hlO/100:null),p},null);
 }
-function saveSettings(){try{localStorage.setItem(LSS,JSON.stringify({tip,color,size,snap,ang,eraseMode}))}catch(e){}}
+function saveSettings(){try{localStorage.setItem(LSS,JSON.stringify({tip,color,size,snap,ang,eraseMode,hlO,eraseOnlyH}))}catch(e){}}
 function syncUI(){
   document.querySelectorAll(".tip").forEach(b=>b.classList.toggle("on",!erasing&&!lassoMode&&b.dataset.k===tip));
   $("lassoBtn").classList.toggle("on",lassoMode); $("paper").classList.toggle("lasso",lassoMode);
@@ -1590,25 +1647,11 @@ function syncUI(){
   $("wid").value=size; $("widv").textContent=size; $("widLine").style.height=Math.max(2,Math.min(14,size*1.3))+"px"; $("widLine").style.background=(tip==="h"?color+"99":color)==="#111111"?"#f2f2f2":color;
   $("snapBtn").classList.toggle("on",snap);
   $("angWrap").style.display=(tip==="c")?"":"none"; $("ang").value=ang; $("angv").textContent=ang;
+  if(window.tpRefresh&&!$("toolPop").hidden) window.tpRefresh();
   drawPreview(); saveSettings();
 }
 document.querySelectorAll(".tip").forEach(b=>b.onclick=()=>{const was=b.classList.contains("on");tip=b.dataset.k;erasing=false;textMode=false;if(lassoMode){lassoMode=false;clearSel()}syncUI();if(was)window.openToolPop&&window.openToolPop(b);else $("toolPop").hidden=true});
-let eraLP=null, eraLPfired=false;
-(function(){
-  const eb=$("eraBtn"), pop=$("eraPop");
-  function sync(){ $("eaPart").classList.toggle("on",eraseMode==="part"); $("eaLine").classList.toggle("on",eraseMode!=="part") }
-  function open(){
-    const r=eb.getBoundingClientRect(); sync(); pop.hidden=false;
-    pop.style.top=(r.bottom+6)+"px"; pop.style.left=Math.max(6,Math.min(innerWidth-pop.offsetWidth-6,r.left))+"px";
-  }
-  eb.addEventListener("pointerdown",()=>{eraLPfired=false;clearTimeout(eraLP);eraLP=setTimeout(()=>{eraLPfired=true;open()},450)});
-  ["pointerup","pointerleave","pointercancel"].forEach(ev=>eb.addEventListener(ev,()=>clearTimeout(eraLP)));
-  eb.addEventListener("contextmenu",e=>e.preventDefault());
-  const pick=m=>()=>{eraseMode=m;tempErase=false;clearTimeout(eraseT);erasing=true;textMode=false;if(lassoMode){lassoMode=false;clearSel()}pop.hidden=true;syncUI();toast(m==="part"?"Гумата трие само под върха":"Гумата трие цялата линия")};
-  $("eaPart").onclick=pick("part"); $("eaLine").onclick=pick("line");
-  document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!pop.contains(e.target)&&e.target!==eb)pop.hidden=true},true);
-})();
-$("eraBtn").onclick=()=>{if(eraLPfired){eraLPfired=false;return}tempErase=false;clearTimeout(eraseT);erasing=!erasing;if(erasing){textMode=false;if(lassoMode){lassoMode=false;clearSel()}}syncUI()};
+$("eraBtn").onclick=()=>{tempErase=false;clearTimeout(eraseT);if(erasing){window.openToolPop&&window.openToolPop($("eraBtn"));return}erasing=true;textMode=false;if(lassoMode){lassoMode=false;clearSel()}$("toolPop").hidden=true;syncUI()};
 document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{color=b.dataset.c;erasing=false;syncUI()});
 $("cpick").addEventListener("input",e=>{color=e.target.value;erasing=false;syncUI()});
 $("wid").addEventListener("input",e=>{size=+e.target.value;syncUI()});
@@ -1641,7 +1684,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-21.5";
+const APP_VER="2026-12-21.6";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
@@ -1655,8 +1698,31 @@ $("updBtn").onclick=async()=>{
   const place=(pop,anchor,right)=>{const r=anchor.getBoundingClientRect(); pop.hidden=false; const w=pop.offsetWidth; let l=right?r.right-w:r.left; l=Math.max(6,Math.min(innerWidth-w-6,l)); pop.style.left=l+"px"; pop.style.top=(r.bottom+6)+"px"};
   const syncMenu=()=>{$("miFav").classList.toggle("fav",!!(cur&&cur.fav))};
   $("menu2Btn").onclick=()=>{ if(!dm.hidden){dm.hidden=true;return} tp.hidden=true; syncMenu(); place(dm,$("menu2Btn"),true) };
-  window.openToolPop=a=>{ dm.hidden=true; if(!tp.hidden&&tp._a===a){tp.hidden=true;return} tp._a=a; place(tp,a,false) };
+  const tpMode=()=>erasing?"er":(tip==="h"?"hl":"pen");
+  window.tpRefresh=()=>{ const m=tpMode(); tp.dataset.mode=m; $("tpTitle").textContent=m==="er"?"Гума":(m==="hl"?"Маркер":"Писане");
+    tp.querySelectorAll(".tpTip").forEach(b=>b.classList.toggle("on",b.dataset.k===tip));
+    $("snapTg").checked=snap; $("hlO").value=hlO; $("hlOv").textContent=hlO; $("onlyH").checked=eraseOnlyH;
+    $("erP").checked=eraseMode==="part"; $("erL").checked=eraseMode!=="part";
+    tp.querySelectorAll("#tpCols button").forEach(b=>b.classList.toggle("on",b.dataset.c===color)); };
+  window.openToolPop=a=>{ dm.hidden=true; if(!tp.hidden&&tp._a===a){tp.hidden=true;return} tp._a=a; window.tpRefresh(); place(tp,a,false) };
+  // цветове в панела
+  ["#ff3b30","#ffa51f","#ffe600","#2ee6d0","#3399ff","#1a3cff","#9b30ff","#111111"].forEach(c=>{ const b=document.createElement("button"); b.dataset.c=c; b.style.background=c; b.setAttribute("aria-label",c);
+    b.onclick=()=>{color=c;erasing=false;syncUI()}; $("tpCols").append(b) });
+  { const l=document.createElement("label"); l.title="Друг цвят"; const i=document.createElement("input"); i.type="color"; i.value="#7b1fa2"; i.addEventListener("input",e=>{color=e.target.value;erasing=false;syncUI()}); l.append(i); $("tpCols").append(l) }
+  tp.querySelectorAll(".tpTip").forEach(b=>b.onclick=()=>{tip=b.dataset.k;erasing=false;textMode=false;syncUI()});
+  $("widMinus").onclick=()=>{size=Math.max(1,+(size-.5).toFixed(1));syncUI()};
+  $("widPlus").onclick=()=>{size=Math.min(12,+(size+.5).toFixed(1));syncUI()};
+  $("hlO").addEventListener("input",e=>{hlO=+e.target.value;syncUI()});
+  $("snapTg").onchange=e=>{snap=e.target.checked;syncUI()};
+  $("onlyH").onchange=e=>{eraseOnlyH=e.target.checked;syncUI()};
+  $("erP").onchange=()=>{eraseMode="part";syncUI()}; $("erL").onchange=()=>{eraseMode="line";syncUI()};
+  let eaArm=0;
+  $("eraAll").onclick=()=>{ if(!cur) return; const b=$("eraAll");
+    if(!eaArm){eaArm=setTimeout(()=>{eaArm=0;b.classList.remove("warn");b.textContent="Изтрий целия почерк"},3000);b.classList.add("warn");b.textContent="Натисни пак, за да потвърдиш";return}
+    clearTimeout(eaArm);eaArm=0;b.classList.remove("warn");b.textContent="Изтрий целия почерк";
+    pushHist();cur.strokes=[];redraw();touched();tp.hidden=true;toast("Почеркът е изтрит (можеш да го върнеш с ↶)",2500) };
   $("widBtn").onclick=()=>window.openToolPop($("widBtn"));
+  $("tpClose").onclick=()=>{tp.hidden=true};
   document.addEventListener("pointerdown",e=>{
     if(!dm.hidden&&!dm.contains(e.target)&&!e.target.closest("#menu2Btn")) dm.hidden=true;
     if(!tp.hidden&&!tp.contains(e.target)&&!e.target.closest("#widBtn")&&!e.target.closest(".tip")) tp.hidden=true;
@@ -1713,7 +1779,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden) save()});
 addEventListener("pagehide",save);
 
 /* ---------- старт ---------- */
-try{const s=JSON.parse(localStorage.getItem(LSS)||"null");if(s){tip=(K[s.tip]&&s.tip!=="b")?s.tip:"p";eraseMode=s.eraseMode==="line"?"line":"part";color=s.color||color;size=s.size||size;snap=s.snap!==false;ang=s.ang==null?40:s.ang}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(LSS)||"null");if(s){tip=(K[s.tip]&&s.tip!=="b")?s.tip:"p";eraseMode=s.eraseMode==="line"?"line":"part";color=s.color||color;size=s.size||size;snap=s.snap!==false;ang=s.ang==null?40:s.ang;hlO=s.hlO||32;eraseOnlyH=!!s.eraseOnlyH}}catch(e){}
 syncUI();
 try{
   const raw=localStorage.getItem(LS);
