@@ -181,6 +181,11 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 .wrap .v{min-width:22px;text-align:right;font-variant-numeric:tabular-nums}
 #pv{width:120px;height:36px;border-radius:8px;background:#fff;border:1px solid var(--line)}
 .scroller{flex:1;overflow:auto;min-height:0;padding:6px}
+#pgChip{position:fixed;right:12px;bottom:18px;z-index:30;display:flex;align-items:center;gap:2px;background:#25262bee;color:#fff;border-radius:22px;padding:3px;box-shadow:0 2px 10px #0006;font-size:14px}
+#pgChip[hidden]{display:none}
+#pgChip button{background:transparent;border:0;color:#fff;width:40px;height:40px;border-radius:50%;padding:0;font-size:18px;min-height:0}
+#pgChip button:active{background:#ffffff30}
+#pgChip span{min-width:46px;text-align:center}
 .paper{position:relative;max-width:1400px;margin:0 auto;background:#fff;border-radius:4px;box-shadow:0 1px 4px #0003}
 canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none}
 .scroller.scrolling canvas#cv{touch-action:auto;cursor:default}
@@ -320,6 +325,7 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
       <section hidden><button id="logBtn" hidden>🐞 Лог</button></section>
     </div>
   </div>
+  <div id="pgChip" hidden><button id="pgUp" aria-label="Предишна страница">▲</button><span id="pgNum">1 / 1</span><button id="pgDn" aria-label="Следваща страница">▼</button></div>
   <div class="scroller" id="scroller">
     
     <div class="paper" id="paper"><canvas id="cv"></canvas><canvas id="ov"></canvas><div id="tl"></div></div>
@@ -496,6 +502,10 @@ function redraw(){
   drawBg(ctx,cur.bg||"wide",cur.h);
   (cur.imgs||[]).forEach(m=>{const e=getImg(m.img);if(e&&e.ok){ctx.globalAlpha=1;ctx.drawImage(e,m.x,m.y,m.w,m.h)}});
   cur.strokes.forEach(s=>drawStroke(ctx,s));
+  // край на страница (само на екрана, не се печата)
+  ctx.save();ctx.setLineDash([14,10]);ctx.strokeStyle="#9aa7bd";ctx.fillStyle="#7d8aa3";ctx.lineWidth=2;ctx.font="22px sans-serif";
+  for(let y=PAGE,n=2;y<cur.h;y+=PAGE,n++){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.fillText("стр. "+n,W-90,y+26)}
+  ctx.restore();
 }
 function xy(e){
   const r=cv.getBoundingClientRect();
@@ -715,6 +725,12 @@ function hoverTrack(e){
 }
 const held=()=>hov.b&&performance.now()-hov.t<3000;
 // пръст: влачене = местене, две пръсти = мащаб (писалката само пише)
+function pgInfo(){ const sc=$("scroller"),r=cv.getBoundingClientRect(),sr=sc.getBoundingClientRect(); const k=r.height/cur.h*PAGE; return {k,n:Math.max(1,Math.round(cur.h/PAGE)),top:sr.top-r.top} }
+function pgUpd(){ if(!cur){$("pgChip").hidden=true;return} const i=pgInfo(); $("pgChip").hidden=i.n<2; const sc=$("scroller"); const mid=i.top+sc.clientHeight/2; $("pgNum").textContent=(Math.min(i.n,Math.max(1,Math.floor(mid/i.k)+1)))+" / "+i.n }
+function pgGo(d){ const sc=$("scroller"),i=pgInfo(); const mid=i.top+sc.clientHeight/2; const cp=Math.floor(mid/i.k); const t=Math.max(0,Math.min(i.n-1,cp+d)); sc.scrollTo({top:sc.scrollTop+(t*i.k-i.top)+0,behavior:"smooth"}) }
+$("pgUp").onclick=()=>pgGo(-1); $("pgDn").onclick=()=>pgGo(1);
+$("scroller").addEventListener("scroll",pgUpd,{passive:true});
+setInterval(pgUpd,800);
 const fp=new Map(); let zoom=1, fpD=0;
 function setZoom(z,cx,cy){
   const sc=$("scroller"), pa=$("paper"), r0=pa.getBoundingClientRect();
@@ -1732,7 +1748,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-21.8";
+const APP_VER="2026-12-21.9";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
