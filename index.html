@@ -502,10 +502,14 @@ function redraw(){
   drawBg(ctx,cur.bg||"wide",cur.h);
   (cur.imgs||[]).forEach(m=>{const e=getImg(m.img);if(e&&e.ok){ctx.globalAlpha=1;ctx.drawImage(e,m.x,m.y,m.w,m.h)}});
   cur.strokes.forEach(s=>drawStroke(ctx,s));
-  // край на страница (само на екрана, не се печата)
-  ctx.save();ctx.setLineDash([14,10]);ctx.strokeStyle="#9aa7bd";ctx.fillStyle="#7d8aa3";ctx.lineWidth=2;ctx.font="22px sans-serif";
-  for(let y=PAGE,n=2;y<cur.h;y+=PAGE,n++){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.fillText("стр. "+n,W-90,y+26)}
-  ctx.restore();
+  // отделни листове: сива междина с лека сянка между страниците (само на екрана)
+  { const G=40, bgc=getComputedStyle(document.body).backgroundColor||"#f5f6f8";
+    for(let y=PAGE,n=2;y<cur.h;y+=PAGE,n++){
+      ctx.fillStyle=bgc; ctx.fillRect(0,y-G/2,W,G);
+      let g=ctx.createLinearGradient(0,y-G/2-14,0,y-G/2); g.addColorStop(0,"rgba(0,0,0,0)"); g.addColorStop(1,"rgba(0,0,0,.16)"); ctx.fillStyle=g; ctx.fillRect(0,y-G/2-14,W,14);
+      g=ctx.createLinearGradient(0,y+G/2,0,y+G/2+14); g.addColorStop(0,"rgba(0,0,0,.16)"); g.addColorStop(1,"rgba(0,0,0,0)"); ctx.fillStyle=g; ctx.fillRect(0,y+G/2,W,14);
+      ctx.fillStyle="#8a94a8"; ctx.font="20px sans-serif"; ctx.textAlign="center"; ctx.fillText("стр. "+n,W/2,y+7); ctx.textAlign="start";
+    } }
 }
 function xy(e){
   const r=cv.getBoundingClientRect();
@@ -1765,7 +1769,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-21.10";
+const APP_VER="2026-12-21.11";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
