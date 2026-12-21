@@ -96,6 +96,32 @@ input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px sol
 .tools{flex-wrap:wrap;row-gap:4px}
 .tools>*{flex:none}
 .recbar[hidden],.modal[hidden]{display:none}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.tools{background:#222428;border-bottom:0;padding:6px 10px;gap:4px;row-gap:2px;color:#f2f2f2}
+.tools .ic{background:transparent;border:0;color:#f2f2f2;min-width:42px;height:42px;padding:0;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;font-size:20px}
+.tools .ic:hover{background:#ffffff14}
+.tools .ic.on{background:#ffffff30;color:#fff}
+.tools .sep{background:#5a5d66;margin:6px 6px;align-self:center;height:22px}
+.tools .sw{border-color:#222428;margin:0 2px}
+.tools #cpick{width:30px;height:30px}
+#widLine{display:block;width:30px;border-radius:4px;background:#fff;height:3px}
+.tpop{min-width:270px}.tpop .wrap{justify-content:space-between;margin-bottom:6px}.tpop .wrap input[type=range]{width:150px}
+.tpop #pv{width:100%;height:50px}
+.dmenu{position:fixed;z-index:42;min-width:290px;max-width:94vw;background:#232427;color:#f4f4f4;border-radius:22px;padding:8px;box-shadow:0 8px 30px #000a;display:flex;flex-direction:column}
+.dmenu[hidden]{display:none}
+.dmenu .mi{background:transparent;border:0;color:#f4f4f4;text-align:left;padding:10px 14px;border-radius:12px;min-height:46px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dmenu .mi:hover{background:#ffffff14}
+.dmenu select{background:#34363b;color:#f4f4f4;border:1px solid #55585f;border-radius:8px;padding:5px 6px;font-size:14px;max-width:150px;min-height:0}
+.dmenu hr{border:0;border-top:1px dashed #55585f;margin:6px 12px;width:auto}
+.dmenu .mrow{display:flex;justify-content:space-around;padding:4px 0}
+.dmenu .mrow button{background:transparent;border:0;color:#f4f4f4;min-width:46px;height:46px;padding:0;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}
+.dmenu .mrow button:hover{background:#ffffff14}
+.dmenu .mrow button.fav svg{fill:#ffc83d;stroke:#ffc83d}
+.dmenu .mrow button.warn{background:#c0392b}
+.sres{display:flex;flex-direction:column;gap:6px;padding:10px 0 4px}
+.sres .hit{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 12px}
+.sres .hit small{color:var(--muted);font-size:12px;white-space:normal}
+.app.focus{grid-template-columns:1fr}.app.focus .side{display:none}
 .folded .tools{display:none}
 .modal{position:fixed;inset:0;z-index:45;background:#0007;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto}
 .modal .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(560px,100%);box-shadow:0 10px 40px #0008;padding:6px 16px 14px}
@@ -158,36 +184,62 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
     <input id="title" placeholder="Заглавие на бележката" autocomplete="off">
     <span class="status" id="status"></span>
     <span id="dbg" hidden></span>
-    <button class="ic" id="expBtn" title="Експорт: PDF, снимка, текст">⤓</button>
-    <button class="ic" id="galBtn" title="Преглед на всички папки и бележки">▦</button>
-    <button class="ic" id="textBtn" title="Текст с клавиатура: натисни върху листа и пиши">Т</button>
-    <button class="ic on" id="recBtn" title="Превърни почерка в текст">🔤</button>
-    <button class="ic" id="foldBtn" title="Скрий или покажи инструментите">▴</button>
+    <button class="ic" id="moreBtn" title="Добави страница"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ic" id="fsBtn" title="Цял екран"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="ic" id="menu2Btn" title="Още"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/></svg></button>
   </div>
   <div class="tools" id="tools">
-    <button class="ic tip on" data-k="p" title="Перо: дебелината следва натиска">✒️</button>
-    <button class="ic tip" data-k="m" title="Фломастер: дебела плътна линия">🖍️</button>
-    <button class="ic tip" data-k="c" title="Широк връх: дебело и тънко според посоката">🖋️</button>
-    <button class="ic tip" data-k="h" title="Маркер: прозрачно очертаване">🟨</button>
-    <button class="ic" id="eraBtn" title="Гума">🧽</button>
-    <button class="ic" id="lassoBtn" title="Ласо: обиколи рисунка или текста, за да го преместиш">⬚</button>
+    <button class="ic" id="textBtn" title="Текст с клавиатура: натисни върху листа и пиши"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
+    <button class="ic tip on" data-k="p" title="Перо (натисни пак за настройки)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2 2 0 013 3L8 18.5z"/><path d="M14 6.5l3.5 3.5"/></svg></button>
+    <button class="ic tip" data-k="m" title="Фломастер"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1.5-5L15 5.5a2.5 2.5 0 013.5 3.5L10 17.5z"/><path d="M4 21h9"/></svg></button>
+    <button class="ic tip" data-k="c" title="Широк връх"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l6 6-6 12-6-12z"/><path d="M12 9v5"/></svg></button>
+    <button class="ic tip" data-k="h" title="Маркер"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l5 5M6 14l7-7 5 5-7 7H7z"/><path d="M4 21h9"/></svg></button>
+    <button class="ic" id="eraBtn" title="Гума (задръж за режим)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5-9 9H7l-3.5-3.5z"/><path d="M9 10l5 5M11 18h9"/></svg></button>
+    <button class="ic" id="lassoBtn" title="Ласо: обиколи и премести"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10.5" rx="8.5" ry="6" stroke-dasharray="3 2.6"/><path d="M10 16c-1.5 2 0 4.5 2.5 3.5"/></svg></button>
     <span class="sep"></span>
     <button class="sw on" data-c="#111111" style="background:#111111" aria-label="Черно"></button>
     <button class="sw" data-c="#1d4ed8" style="background:#1d4ed8" aria-label="Синьо"></button>
     <button class="sw" data-c="#c62828" style="background:#c62828" aria-label="Червено"></button>
     <button class="sw" data-c="#2e7d32" style="background:#2e7d32" aria-label="Зелено"></button>
     <input type="color" id="cpick" value="#7b1fa2" aria-label="Друг цвят">
+    <button class="ic" id="widBtn" title="Дебелина и настройки на писането"><span id="widLine"></span></button>
     <span class="sep"></span>
-    <label class="wrap"><input type="range" id="wid" min="1" max="12" step="0.5" value="3" aria-label="Дебелина"><span class="v" id="widv">3</span></label>
+    <button class="ic" id="undoBtn" title="Назад"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8L4.5 12.5 9 17"/><path d="M5 12.5h9a5.5 5.5 0 010 8h-3"/></svg></button>
+    <button class="ic" id="redoBtn" title="Напред"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8l4.5 4.5L15 17"/><path d="M19 12.5h-9a5.5 5.5 0 000 8h3"/></svg></button>
+    <span class="sep"></span>
+    <button class="ic" id="imgBtn" title="Вмъкни снимка или PDF"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M4 16.5l4.5-4.5 4 4 3-3 4.5 4.5"/><circle cx="9" cy="9.5" r="1.2"/></svg></button>
+    <button class="ic on" id="snapBtn" title="Фигури: задръж писалката в края и чертежът се оправя"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l6-12 6 12z"/><circle cx="17" cy="7" r="3"/></svg></button>
+    <button class="ic" id="recBtn" title="Превърни почерка в текст"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><text x="12" y="15.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">abc</text></svg></button>
+    <button class="ic" id="scrollBtn" title="Пръстът превърта листа вместо да рисува">✋</button>
+  </div>
+  <div class="erapop tpop" id="toolPop" hidden>
+    <label class="wrap">Дебелина <input type="range" id="wid" min="1" max="12" step="0.5" value="3" aria-label="Дебелина"><span class="v" id="widv">3</span></label>
     <label class="wrap" id="angWrap" style="display:none">Ъгъл <input type="range" id="ang" min="0" max="175" step="5" value="40"><span class="v" id="angv">40</span>°</label>
     <canvas id="pv" width="240" height="72" title="Как изглежда линията"></canvas>
-    <span class="sep"></span>
-    <button class="ic" id="imgBtn" title="Вмъкни снимка или PDF">🖼️</button>
-    <button class="ic" id="undoBtn" title="Назад">↶</button>
-    <button class="ic on" id="snapBtn" title="Фигури: задръж писалката в края на чертежа и той се оправя">△</button>
-    <button class="ic" id="pageBtn" title="Страница: папка, фон, нова страница, изчисти">📄</button>
-    <button class="ic" id="scrollBtn" title="Пръстът превърта листа вместо да рисува">✋</button>
-      </div>
+  </div>
+  <div class="dmenu" id="dmenu" hidden>
+    <button class="mi" id="miSearch"><span>Търсене</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <label class="mi"><span>Фон на листа</span><select id="bgSel"><option value="wide">Широки редове</option><option value="narrow">Тесни редове</option><option value="grid">Квадратчета</option><option value="dots">Точки</option><option value="blank">Празен лист</option></select></label>
+    <label class="mi"><span>Папка</span><select id="folderSel"></select></label>
+    <hr>
+    <button class="mi" id="miExp"><span>Запази като… (PDF, снимка, текст)</span></button>
+    <button class="mi" id="miGal"><span>Преглед на всички бележки</span></button>
+    <button class="mi" id="clearBtn"><span>Изчисти листа</span></button>
+    <hr>
+    <div class="mrow">
+      <button id="miFav" title="Любима"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></button>
+      <button id="miShare" title="Сподели"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.3"/><circle cx="17.5" cy="6" r="2.3"/><circle cx="17.5" cy="18" r="2.3"/><path d="M8 11l7.5-4M8 13l7.5 4"/></svg></button>
+      <button id="miPrint" title="Печат"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a1.5 1.5 0 01-1.5-1.5v-5A1.5 1.5 0 015 9h14a1.5 1.5 0 011.5 1.5v5A1.5 1.5 0 0119 17h-2"/><rect x="7" y="14" width="10" height="6"/></svg></button>
+      <button id="miDel" title="Изтрий бележката"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></button>
+    </div>
+  </div>
+  <div class="modal" id="srch" hidden>
+    <div class="card">
+      <div class="mh"><b>Търсене</b><button class="ic" id="srchClose" aria-label="Затвори">✕</button></div>
+      <input id="srchIn" placeholder="Търси в заглавия и текст…" autocomplete="off" style="width:100%">
+      <div id="srchRes" class="sres"></div>
+    </div>
+  </div>
   <div class="modal" id="pop" hidden>
     <div class="card">
       <div class="mh"><b>Настройки</b><button class="ic" id="popClose" aria-label="Затвори">✕</button></div>
@@ -212,12 +264,6 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
     </div>
   </div>
   <div class="scroller" id="scroller">
-    <div class="erapop pgpop" id="pgPop" hidden>
-      <label class="wrap">Папка <select id="folderSel"></select></label>
-      <label class="wrap">Фон <select id="bgSel"><option value="wide">Широки редове</option><option value="narrow">Тесни редове</option><option value="grid">Квадратчета</option><option value="dots">Точки</option><option value="blank">Празен лист</option></select></label>
-      <button id="moreBtn">＋ Страница</button>
-      <button id="clearBtn">Изчисти</button>
-    </div>
     <div class="erapop" id="eraPop" hidden><button id="eaPart">✂️ Трие под върха</button><button id="eaLine">➖ Трие цяла линия</button></div>
     <div class="paper" id="paper"><canvas id="cv"></canvas><canvas id="ov"></canvas><div id="tl"></div></div>
   </div>
@@ -269,7 +315,7 @@ const $=id=>document.getElementById(id);
 const W=1200, SC=1.5, PAGE=850, LS="rb_notes_v1", LSS="rb_settings_v1";
 const cv=$("cv"), ctx=cv.getContext("2d");
 let notes=[], cur=null, tip="p", ang=40, eraseMode="part", erasing=false, color="#111111", size=3, snap=true, scrollMode=false;
-let col=null, dirty=false, drawing=null, hist=[], saveT=null, seenPen=false, migrated=false;
+let col=null, dirty=false, drawing=null, hist=[], redoS=[], saveT=null, seenPen=false, migrated=false;
 const synced=new Set();
 
 const uid=()=>"n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -280,7 +326,7 @@ let toastT=null;
 function toast(t,ms){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),ms||1400)}
 function persistLocal(){try{localStorage.setItem(LS,JSON.stringify(notes.filter(isUsed)))}catch(e){}}
 function isUsed(n){return n.strokes.length||(n.texts&&n.texts.length)||(n.imgs&&n.imgs.length)||n.text||n.title}
-function clean(n){return JSON.parse(JSON.stringify({id:n.id,title:n.title||"",folder:n.folder||"",bg:n.bg||"wide",imgs:n.imgs||[],strokes:n.strokes,texts:n.texts||[],h:n.h,text:n.text||"",updated:n.updated}))}
+function clean(n){return JSON.parse(JSON.stringify({id:n.id,title:n.title||"",folder:n.folder||"",bg:n.bg||"wide",imgs:n.imgs||[],strokes:n.strokes,texts:n.texts||[],h:n.h,text:n.text||"",fav:!!n.fav,updated:n.updated}))}
 
 
 /* ---------- снимки: локално (IndexedDB) и в облака (отделна колекция) ---------- */
@@ -381,7 +427,7 @@ function xy(e){
   const r=cv.getBoundingClientRect();
   return [(e.clientX-r.left)*W/r.width, (e.clientY-r.top)*cur.h/r.height, (e.pressure||0.5)*100];
 }
-function pushHist(){hist.push(JSON.stringify({s:cur.strokes,i:cur.imgs||[]})); if(hist.length>30) hist.shift()}
+function pushHist(){redoS=[];hist.push(JSON.stringify({s:cur.strokes,i:cur.imgs||[]})); if(hist.length>30) hist.shift()}
 const bbc=new WeakMap();
 function bb(s){
   let b=bbc.get(s); if(b) return b;
@@ -814,7 +860,7 @@ function openNote(id){
   save();
   cur=notes.find(n=>n.id===id)||null;
   if(!cur){newNote();return}
-  hist=[]; showCur(); renderList();
+  hist=[]; redoS=[]; showCur(); renderList();
 }
 function newNote(folder){
   save();
@@ -822,7 +868,7 @@ function newNote(folder){
   const e=notes.find(n=>!isUsed(n));
   cur=e||blank(); if(!e) notes.push(cur);
   cur.folder=folder;
-  hist=[]; showCur(); renderList();
+  hist=[]; redoS=[]; showCur(); renderList();
 }
 function openSide(){$("side").classList.add("open");$("shade").classList.add("open")}
 function closeSide(){$("side").classList.remove("open");$("shade").classList.remove("open")}
@@ -1228,6 +1274,7 @@ function noteItem(n,inF){
   const it=document.createElement("div"); it.className="item"+(inF?" in":"")+(cur&&n.id===cur.id?" sel":""); it.dataset.folder=n.folder||"";
   const mid=document.createElement("div"); mid.className="t";
   const a=document.createElement("div"); a.textContent=n.title||((n.texts&&n.texts[0]&&n.texts[0].t)?n.texts[0].t.split("\n")[0].slice(0,40):(n.text?n.text.split("\n")[0].slice(0,40):"Без заглавие"));
+  if(n.fav) a.textContent="★ "+a.textContent;
   const b=document.createElement("div"); b.className="d"; b.textContent=isUsed(n)?fmt(n.updated):"празна";
   mid.append(a,b);
   const x=document.createElement("button"); x.className="x"+(delId===n.id?" sure":""); x.textContent=delId===n.id?"Изтрий?":"✕"; x.title="Изтрий";
@@ -1371,7 +1418,7 @@ function renderGal(){
 window.__gal=$("gal"); window.__galR=()=>renderGal();
 function openGal(){save();$("gal").hidden=false;renderGal();closeSide()}
 function closeGal(){$("gal").hidden=true}
-$("galBtn").onclick=openGal; $("galBtn2").onclick=openGal; $("galClose").onclick=closeGal;
+$("galBtn2").onclick=openGal; $("miGal").onclick=()=>{$("dmenu").hidden=true;openGal()}; $("galClose").onclick=closeGal;
 
 
 /* ---------- експорт ---------- */
@@ -1487,7 +1534,7 @@ async function doExport(kind){
     else toast("Не успя: "+(e&&e.message?e.message:e),6000);
   }
 }
-$("expBtn").onclick=()=>{ if(cur){clearSel();$("recBar").hidden=true;$("expBar").hidden=!$("expBar").hidden} };
+$("miExp").onclick=()=>{ $("dmenu").hidden=true; if(cur){clearSel();$("recBar").hidden=true;$("expBar").hidden=!$("expBar").hidden} };
 $("exX").onclick=()=>{$("expBar").hidden=true};
 $("exPdf").onclick=()=>doExport("pdf"); $("exPng").onclick=()=>doExport("png"); $("exJpg").onclick=()=>doExport("jpg"); $("exTxt").onclick=()=>doExport("txt");
 
@@ -1540,12 +1587,12 @@ function syncUI(){
   $("eraBtn").classList.toggle("on",erasing);
   $("textBtn").classList.toggle("on",textMode); TL.classList.toggle("edit",textMode);
   document.querySelectorAll(".sw").forEach(b=>b.classList.toggle("on",b.dataset.c===color));
-  $("wid").value=size; $("widv").textContent=size;
+  $("wid").value=size; $("widv").textContent=size; $("widLine").style.height=Math.max(2,Math.min(14,size*1.3))+"px"; $("widLine").style.background=(tip==="h"?color+"99":color)==="#111111"?"#f2f2f2":color;
   $("snapBtn").classList.toggle("on",snap);
   $("angWrap").style.display=(tip==="c")?"":"none"; $("ang").value=ang; $("angv").textContent=ang;
   drawPreview(); saveSettings();
 }
-document.querySelectorAll(".tip").forEach(b=>b.onclick=()=>{tip=b.dataset.k;erasing=false;textMode=false;if(lassoMode){lassoMode=false;clearSel()}syncUI()});
+document.querySelectorAll(".tip").forEach(b=>b.onclick=()=>{const was=b.classList.contains("on");tip=b.dataset.k;erasing=false;textMode=false;if(lassoMode){lassoMode=false;clearSel()}syncUI();if(was)window.openToolPop&&window.openToolPop(b);else $("toolPop").hidden=true});
 let eraLP=null, eraLPfired=false;
 (function(){
   const eb=$("eraBtn"), pop=$("eraPop");
@@ -1567,7 +1614,7 @@ $("cpick").addEventListener("input",e=>{color=e.target.value;erasing=false;syncU
 $("wid").addEventListener("input",e=>{size=+e.target.value;syncUI()});
 $("ang").addEventListener("input",e=>{ang=+e.target.value;syncUI()});
 $("snapBtn").onclick=()=>{snap=!snap;syncUI();toast(snap?"Фигурите се оправят при задържане":"Фигурите са изключени")};
-$("undoBtn").onclick=()=>{ if(!cur||!hist.length) return; {const h=JSON.parse(hist.pop()); cur.strokes=Array.isArray(h)?h:h.s; if(!Array.isArray(h)) cur.imgs=h.i; if(sel) clearSel(); redraw(); touched()} };
+$("undoBtn").onclick=()=>{ if(!cur||!hist.length) return; {redoS.push(JSON.stringify({s:cur.strokes,i:cur.imgs||[]})); const h=JSON.parse(hist.pop()); cur.strokes=Array.isArray(h)?h:h.s; if(!Array.isArray(h)) cur.imgs=h.i; if(sel) clearSel(); redraw(); touched()} };
 let clr=false;
 $("clearBtn").onclick=()=>{
   if(!cur) return;
@@ -1578,7 +1625,6 @@ $("moreBtn").onclick=()=>{
   if(!cur) return;
   if(cur.h>=6000){toast("Достигнат е максималният размер на бележката",2500);return}
   const old=cur.h; cur.h=Math.min(cur.h+PAGE,6000); sizeCanvas(); touched();
-  $("pgPop").hidden=true; $("pageBtn").classList.remove("on");
   const sc=$("scroller"); sc.scrollTo({top:Math.max(0,old*kscale()-80),behavior:"smooth"});
   toast("Добавена е страница (общо "+Math.round(cur.h/PAGE)+")",2200);
 };
@@ -1588,20 +1634,14 @@ $("scrollBtn").onclick=()=>{
   $("scrollBtn").textContent=scrollMode?"✍️":"✋";
   $("scroller").classList.toggle("scrolling",scrollMode);
 };
+$("redoBtn").onclick=()=>{ if(!cur||!redoS.length) return; hist.push(JSON.stringify({s:cur.strokes,i:cur.imgs||[]})); const h=JSON.parse(redoS.pop()); cur.strokes=h.s; cur.imgs=h.i; if(sel) clearSel(); redraw(); touched() };
 $("recBtn").onclick=recognize;
 $("keyIn").value=localStorage.getItem("rb_key")||"";
 $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem("rb_key",k)}catch(e){} if(keyRef) keyRef.set({k}).then(()=>toast("Ключът е запазен и за другите ти устройства",2500)).catch(()=>toast("Запазен само на това устройство",2500)); else toast("Ключът е запазен на това устройство",2500)};
-$("foldBtn").onclick=()=>{const m=$("main").classList.toggle("folded");$("foldBtn").textContent=m?"▾":"▴"};
+
 $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
-(function(){
-  const b=$("pageBtn"), pop=$("pgPop");
-  b.onclick=()=>{ if(!pop.hidden){pop.hidden=true;b.classList.remove("on");return}
-    const r=b.getBoundingClientRect(); pop.hidden=false; b.classList.add("on");
-    pop.style.top=(r.bottom+6)+"px"; pop.style.left=Math.max(6,Math.min(innerWidth-pop.offsetWidth-6,r.left-pop.offsetWidth+r.width))+"px"; };
-  document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!pop.contains(e.target)&&e.target!==b){pop.hidden=true;b.classList.remove("on")}},true);
-})();
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-21.4";
+const APP_VER="2026-12-21.5";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
@@ -1610,6 +1650,60 @@ $("updBtn").onclick=async()=>{
   }catch(e){}
   location.href=location.pathname+"?u="+Date.now();
 };
+(function(){
+  const dm=$("dmenu"), tp=$("toolPop");
+  const place=(pop,anchor,right)=>{const r=anchor.getBoundingClientRect(); pop.hidden=false; const w=pop.offsetWidth; let l=right?r.right-w:r.left; l=Math.max(6,Math.min(innerWidth-w-6,l)); pop.style.left=l+"px"; pop.style.top=(r.bottom+6)+"px"};
+  const syncMenu=()=>{$("miFav").classList.toggle("fav",!!(cur&&cur.fav))};
+  $("menu2Btn").onclick=()=>{ if(!dm.hidden){dm.hidden=true;return} tp.hidden=true; syncMenu(); place(dm,$("menu2Btn"),true) };
+  window.openToolPop=a=>{ dm.hidden=true; if(!tp.hidden&&tp._a===a){tp.hidden=true;return} tp._a=a; place(tp,a,false) };
+  $("widBtn").onclick=()=>window.openToolPop($("widBtn"));
+  document.addEventListener("pointerdown",e=>{
+    if(!dm.hidden&&!dm.contains(e.target)&&!e.target.closest("#menu2Btn")) dm.hidden=true;
+    if(!tp.hidden&&!tp.contains(e.target)&&!e.target.closest("#widBtn")&&!e.target.closest(".tip")) tp.hidden=true;
+  },true);
+  $("fsBtn").onclick=()=>{ const on=document.querySelector(".app").classList.toggle("focus");
+    try{ if(on&&!document.fullscreenElement) document.documentElement.requestFullscreen(); else if(!on&&document.fullscreenElement) document.exitFullscreen() }catch(e){} };
+  addEventListener("keydown",e=>{ if(e.key==="Escape"){ document.querySelector(".app").classList.remove("focus"); dm.hidden=true; tp.hidden=true; $("srch").hidden=true } });
+  // любима
+  $("miFav").onclick=()=>{ if(!cur) return; cur.fav=!cur.fav; touched(); syncMenu(); renderList() };
+  // споделяне: снимка, ако се може, иначе текст
+  $("miShare").onclick=async()=>{ dm.hidden=true; if(!cur) return;
+    const txt=(cur.title?cur.title+"\n\n":"")+(cur.texts||[]).map(plainOf).join("\n\n");
+    try{
+      const c=await renderFull(1); const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+      const f=new File([blob],(cur.title||"belezhka").replace(/[^\w\u0400-\u04FF .-]/g,"")+".png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],title:cur.title||"Бележка"});
+      else if(navigator.share) await navigator.share({title:cur.title||"Бележка",text:txt||cur.title||""});
+      else { await navigator.clipboard.writeText(txt); toast("Текстът е копиран",1800) }
+    }catch(e){ if(e&&e.name!=="AbortError") toast("Споделянето не се получи",2000) } };
+  // печат
+  $("miPrint").onclick=async()=>{ dm.hidden=true; if(!cur) return;
+    try{ const c=await renderFull(1); const blob=await new Promise(r=>c.toBlob(r,"image/png")); const u=URL.createObjectURL(blob);
+      const fr=document.createElement("iframe"); fr.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+      fr.srcdoc='<style>@page{margin:8mm}body{margin:0}img{width:100%;display:block}</style><img src="'+u+'">';
+      fr.onload=()=>{ const im=fr.contentDocument.querySelector("img"); const go=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){toast("Печатът не е наличен тук",2000)} setTimeout(()=>{fr.remove();URL.revokeObjectURL(u)},60000)}; if(im.complete) go(); else im.onload=go };
+      document.body.append(fr);
+    }catch(e){ toast("Печатът не се получи",2000) } };
+  // изтриване (двойно докосване)
+  let delArm=0;
+  $("miDel").onclick=()=>{ if(!cur) return; const b=$("miDel");
+    if(!delArm){ delArm=setTimeout(()=>{delArm=0;b.classList.remove("warn")},3000); b.classList.add("warn"); toast("Натисни пак, за да изтриеш бележката",2500); return }
+    clearTimeout(delArm); delArm=0; b.classList.remove("warn"); dm.hidden=true; const id=cur.id; delNote(id); delNote(id) };
+  // търсене
+  function doSearch(){
+    const q=$("srchIn").value.trim().toLowerCase(), R=$("srchRes"); R.textContent=""; const hits=[];
+    notes.filter(isUsed).forEach(n=>{ const body=[n.title||"",(n.texts||[]).map(t=>plainOf(t)).join("\n"),n.text||""].join("\n"); const i=body.toLowerCase().indexOf(q); if(!q||i>=0) hits.push({n,body,i}) });
+    hits.sort((a,b)=>(b.n.updated||0)-(a.n.updated||0)).slice(0,40).forEach(h=>{
+      const d=document.createElement("button"); d.className="hit"; const t=document.createElement("b"); t.textContent=(h.n.fav?"★ ":"")+(h.n.title||"Без заглавие");
+      const sm=document.createElement("small"); sm.textContent=(q&&h.i>=0)?"…"+h.body.slice(Math.max(0,h.i-30),h.i+80).replace(/\n/g," ")+"…":fmt(h.n.updated);
+      d.append(t,sm); d.onclick=()=>{ $("srch").hidden=true; openNote(h.n.id); closeSide() }; R.append(d) });
+    if(!hits.length) R.textContent="Няма намерени бележки.";
+  }
+  $("miSearch").onclick=()=>{ dm.hidden=true; $("srch").hidden=false; $("srchIn").value=""; doSearch(); setTimeout(()=>$("srchIn").focus(),50) };
+  $("srchIn").addEventListener("input",doSearch);
+  $("srchClose").onclick=()=>{$("srch").hidden=true};
+  $("srch").addEventListener("pointerdown",e=>{if(e.target===$("srch"))$("srch").hidden=true});
+})();
 $("popClose").onclick=()=>{$("pop").hidden=true;$("popBtn").classList.remove("on")};
 $("pop").addEventListener("pointerdown",e=>{if(e.target===$("pop")){$("pop").hidden=true;$("popBtn").classList.remove("on")}});
 $("newBtn").onclick=()=>{newNote(cur&&cur.folder?cur.folder:"");closeSide()};
