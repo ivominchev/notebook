@@ -325,7 +325,7 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
       <section hidden><button id="logBtn" hidden>🐞 Лог</button></section>
     </div>
   </div>
-  <div id="pgChip" hidden><button id="pgUp" aria-label="Предишна страница">▲</button><span id="pgNum">1 / 1</span><button id="pgDn" aria-label="Следваща страница">▼</button></div>
+  <div id="pgChip" hidden><button id="pgUp" aria-label="Предишна страница">▲</button><span id="pgNum">1 / 1</span><button id="pgDn" aria-label="Следваща страница">▼</button><button id="pgFit" aria-label="Всички страници на екрана" title="Всички страници">⤢</button><button id="pgDel" aria-label="Изтрий тази страница" title="Изтрий страницата">🗑</button></div>
   <div class="scroller" id="scroller">
     
     <div class="paper" id="paper"><canvas id="cv"></canvas><canvas id="ov"></canvas><div id="tl"></div></div>
@@ -728,6 +728,23 @@ const held=()=>hov.b&&performance.now()-hov.t<3000;
 function pgInfo(){ const sc=$("scroller"),r=cv.getBoundingClientRect(),sr=sc.getBoundingClientRect(); const k=r.height/cur.h*PAGE; return {k,n:Math.max(1,Math.round(cur.h/PAGE)),top:sr.top-r.top} }
 function pgUpd(){ if(!cur){$("pgChip").hidden=true;return} const i=pgInfo(); $("pgChip").hidden=i.n<2; const sc=$("scroller"); const mid=i.top+sc.clientHeight/2; $("pgNum").textContent=(Math.min(i.n,Math.max(1,Math.floor(mid/i.k)+1)))+" / "+i.n }
 function pgGo(d){ const sc=$("scroller"),i=pgInfo(); const mid=i.top+sc.clientHeight/2; const cp=Math.floor(mid/i.k); const t=Math.max(0,Math.min(i.n-1,cp+d)); sc.scrollTo({top:sc.scrollTop+(t*i.k-i.top)+0,behavior:"smooth"}) }
+function pgCur(){ const sc=$("scroller"),i=pgInfo(); return Math.min(i.n,Math.max(1,Math.floor((i.top+sc.clientHeight/2)/i.k)+1)) }
+$("pgFit").onclick=()=>{ if(!cur) return; const sc=$("scroller"); if(zoom!==1){ setZoom(1,sc.getBoundingClientRect().left+sc.clientWidth/2,sc.getBoundingClientRect().top) }
+  const base=Math.min(sc.clientWidth-12,1400), full=base*cur.h/W; const z=Math.min(1,(sc.clientHeight-14)/full);
+  const r=sc.getBoundingClientRect(); setZoom(z,r.left+sc.clientWidth/2,r.top); sc.scrollTop=0; sc.scrollLeft=0; applyRes(); pgUpd() };
+let delArm=0;
+$("pgDel").onclick=()=>{ if(!cur) return; const b=$("pgDel"), n=pgCur();
+  if(Math.round(cur.h/PAGE)<2){ toast("Това е единствената страница",2000); return }
+  if(!delArm){ b.textContent="Изтрий стр. "+n+"?"; b.style.width="auto"; b.style.padding="0 12px"; b.style.fontSize="13px"; b.style.background="#c0392b"; b.style.borderRadius="20px";
+    delArm=setTimeout(()=>{delArm=0;b.textContent="🗑";b.removeAttribute("style")},3500); return }
+  clearTimeout(delArm); delArm=0; b.textContent="🗑"; b.removeAttribute("style");
+  const y0=(n-1)*PAGE, y1=n*PAGE, mv=(o,k)=>Object.assign({},o,{[k]:o[k]-PAGE});
+  const ns=[]; cur.strokes.forEach(st=>{ const bx=bb(st), cy=(bx[1]+bx[3])/2; if(cy>=y0&&cy<y1) return;
+    if(cy>=y1){ const q=st.p.slice(); for(let i=1;i<q.length;i+=3) q[i]-=PAGE; ns.push(Object.assign({},st,{p:q})) } else ns.push(st) });
+  cur.strokes=ns;
+  cur.texts=(cur.texts||[]).filter(t=>!(t.y>=y0&&t.y<y1)).map(t=>t.y>=y1?mv(t,"y"):t);
+  cur.imgs=(cur.imgs||[]).filter(m=>{const c=m.y+m.h/2;return !(c>=y0&&c<y1)}).map(m=>m.y+m.h/2>=y1?mv(m,"y"):m);
+  cur.h-=PAGE; hist=[]; redoS=[]; sel=null; sizeCanvas(); renderTexts(); touched(); pgUpd(); toast("Страница "+n+" е изтрита",2200) };
 $("pgUp").onclick=()=>pgGo(-1); $("pgDn").onclick=()=>pgGo(1);
 $("scroller").addEventListener("scroll",pgUpd,{passive:true});
 setInterval(pgUpd,800);
@@ -735,9 +752,9 @@ const fp=new Map(); let zoom=1, fpD=0;
 function setZoom(z,cx,cy){
   const sc=$("scroller"), pa=$("paper"), r0=pa.getBoundingClientRect();
   const fx=(cx-r0.left)/r0.width, fy=(cy-r0.top)/r0.height;
-  z=Math.max(1,Math.min(4,z)); zoom=z;
+  z=Math.max(.15,Math.min(4,z)); if(Math.abs(z-1)<.04) z=1; zoom=z;
   const base=Math.min(sc.clientWidth-12,1400);
-  pa.style.maxWidth=z>1?"none":""; pa.style.width=z>1?(base*z)+"px":"";
+  pa.style.maxWidth=z!==1?"none":""; pa.style.width=z!==1?(base*z)+"px":"";
   const r1=pa.getBoundingClientRect();
   sc.scrollLeft+=r1.left+fx*r1.width-cx; sc.scrollTop+=r1.top+fy*r1.height-cy;
 }
@@ -759,8 +776,8 @@ cv.addEventListener("pointermove",e=>{
   fpD=d;
 });
 ["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,e=>{ if(fp.delete(e.pointerId)&&fp.size===1){const l=[...fp.values()][0];fpD=0;l.x=l.x} }));
-$("scroller").addEventListener("dblclick",()=>{ if(zoom>1){const r=$("scroller").getBoundingClientRect();setZoom(1,r.left+r.width/2,r.top+r.height/2)} });
-addEventListener("resize",()=>{ if(zoom>1) setZoom(zoom,innerWidth/2,innerHeight/2) });
+$("scroller").addEventListener("dblclick",()=>{ if(zoom!==1){const r=$("scroller").getBoundingClientRect();setZoom(1,r.left+r.width/2,r.top+r.height/2)} });
+addEventListener("resize",()=>{ if(zoom!==1) setZoom(zoom,innerWidth/2,innerHeight/2) });
 ["pointerover","pointerenter","pointerup"].forEach(n=>cv.addEventListener(n,e=>{if(!drawing){hoverTrack(e);dbg(e)}}));
 addEventListener("pointerup",()=>{hov.b=false;holdUI()},true);   // след докосване състоянието се опреснява от следващото движение над екрана
 cv.addEventListener("pointerdown",e=>{
@@ -1748,7 +1765,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-21.9";
+const APP_VER="2026-12-21.10";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
