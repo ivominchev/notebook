@@ -480,7 +480,7 @@ function applyRes(force){
   clearTimeout(resT);
   if(!cur) return;
   resT=setTimeout(()=>{
-    if(drawing){applyRes(force);return}
+    if(drawing){resT=setTimeout(()=>applyRes(force),260);return}
     const v=wantSC();
     if(force||Math.abs(v-SC)/SC>0.12){SC=v;cv.width=Math.round(W*SC);cv.height=Math.round(cur.h*SC);redraw()}
   },force?0:220);
@@ -733,7 +733,7 @@ function hoverTrack(e){
 const held=()=>hov.b&&performance.now()-hov.t<3000;
 // пръст: влачене = местене, две пръсти = мащаб (писалката само пише)
 function pgInfo(){ const sc=$("scroller"),r=cv.getBoundingClientRect(),sr=sc.getBoundingClientRect(); const k=r.height/cur.h*PAGE; return {k,n:Math.max(1,Math.round(cur.h/PAGE)),top:sr.top-r.top} }
-function pgUpd(){ if(!cur){$("pgChip").hidden=true;return} const i=pgInfo(); $("pgChip").hidden=false; $("pgChip").classList.toggle("one",i.n<2); $("zVal").textContent=Math.round(i.k/ (cv.getBoundingClientRect().width/W) *0+ (zoom*100))+"%"; const sc=$("scroller"); const mid=i.top+sc.clientHeight/2; $("pgNum").textContent=(Math.min(i.n,Math.max(1,Math.floor(mid/i.k)+1)))+" / "+i.n }
+function pgUpd(){ if(!cur){$("pgChip").hidden=true;return} const i=pgInfo(); $("pgChip").hidden=false; $("pgChip").classList.toggle("one",i.n<2); $("zVal").textContent=Math.round(zoom*100)+"%"; const sc=$("scroller"); const mid=i.top+sc.clientHeight/2; $("pgNum").textContent=(Math.min(i.n,Math.max(1,Math.floor(mid/i.k)+1)))+" / "+i.n }
 function pgGo(d){ const sc=$("scroller"),i=pgInfo(); const mid=i.top+sc.clientHeight/2; const cp=Math.floor(mid/i.k); const t=Math.max(0,Math.min(i.n-1,cp+d)); sc.scrollTo({top:sc.scrollTop+(t*i.k-i.top)+0,behavior:"smooth"}) }
 function pgCur(){ const sc=$("scroller"),i=pgInfo(); return Math.min(i.n,Math.max(1,Math.floor((i.top+sc.clientHeight/2)/i.k)+1)) }
 const zStep=f=>{const sc=$("scroller"),r=sc.getBoundingClientRect();setZoom(zoom*f,r.left+sc.clientWidth/2,r.top+sc.clientHeight/2);applyRes();pgUpd()};
@@ -757,12 +757,12 @@ $("pgDel").onclick=()=>{ if(!cur) return; const b=$("pgDel"), n=pgCur();
   cur.h-=PAGE; hist=[]; redoS=[]; sel=null; sizeCanvas(); renderTexts(); touched(); pgUpd(); toast("Страница "+n+" е изтрита",2200) };
 $("pgUp").onclick=()=>pgGo(-1); $("pgDn").onclick=()=>pgGo(1);
 $("scroller").addEventListener("scroll",pgUpd,{passive:true});
-setInterval(pgUpd,800);
+setInterval(()=>{if(!document.hidden)pgUpd()},800);
 const fp=new Map(); let zoom=1, fpD=0;
 function setZoom(z,cx,cy){
   const sc=$("scroller"), pa=$("paper"), r0=pa.getBoundingClientRect();
   const fx=(cx-r0.left)/r0.width, fy=(cy-r0.top)/r0.height;
-  z=Math.max(.15,Math.min(4,z)); if(Math.abs(z-1)<.04) z=1; zoom=z;
+  z=Math.max(.06,Math.min(4,z)); if(Math.abs(z-1)<.04) z=1; zoom=z;
   const base=Math.min(sc.clientWidth-12,1400);
   pa.style.maxWidth=z!==1?"none":""; pa.style.width=z!==1?(base*z)+"px":"";
   const r1=pa.getBoundingClientRect();
@@ -785,7 +785,7 @@ cv.addEventListener("pointermove",e=>{
   sc.scrollLeft-=c[0]-oldC[0]; sc.scrollTop-=c[1]-oldC[1];
   fpD=d;
 });
-["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,e=>{ if(fp.delete(e.pointerId)&&fp.size===1){const l=[...fp.values()][0];fpD=0;l.x=l.x} }));
+["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,e=>{ if(fp.delete(e.pointerId)) fpD=0; }));
 $("scroller").addEventListener("dblclick",()=>{ if(zoom!==1){const r=$("scroller").getBoundingClientRect();setZoom(1,r.left+r.width/2,r.top+r.height/2)} });
 addEventListener("resize",()=>{ if(zoom!==1) setZoom(zoom,innerWidth/2,innerHeight/2) });
 ["pointerover","pointerenter","pointerup"].forEach(n=>cv.addEventListener(n,e=>{if(!drawing){hoverTrack(e);dbg(e)}}));
@@ -1471,7 +1471,7 @@ $("folderSel").addEventListener("change",()=>{if(!cur)return;cur.folder=$("folde
 /* ---------- фон на листа ---------- */
 $("poSel").addEventListener("change",()=>{ if(!cur) return; const np=$("poSel").value; if((cur.po||"l")===np) return;
   let my=0; cur.strokes.forEach(st=>{my=Math.max(my,bb(st)[3])}); (cur.texts||[]).forEach(t=>{my=Math.max(my,t.y+80)}); (cur.imgs||[]).forEach(m=>{my=Math.max(my,m.y+m.h)});
-  const P=np==="p"?PP:PL; cur.po=np; cur.h=Math.min(MAXH,Math.max(P,Math.ceil((my+10)/P)*P)); hist=[]; redoS=[];
+  const P=np==="p"?PP:PL, keep=Math.max(my+10,cur.h*0.92); cur.po=np; cur.h=Math.min(Math.floor(MAXH/P)*P,Math.max(P,Math.ceil(keep/P)*P)); hist=[]; redoS=[];
   sizeCanvas(); renderTexts(); touched(); $("dmenu").hidden=true; toast("Листът е "+(np==="p"?"вертикален":"хоризонтален")+" A4 (написаното не се премества)",3000) });
 $("bgSel").addEventListener("change",()=>{if(!cur)return;cur.bg=$("bgSel").value;redraw();touched()});
 
@@ -1612,6 +1612,7 @@ function drawRich(x,t,maxLines){
   }
 }
 async function renderFull(sc){
+  sc=Math.max(.25,Math.min(sc,16000/cur.h,16000/W));   // ограничение на браузъра за размер на платно
   await Promise.all((cur.imgs||[]).map(m=>new Promise(ok=>{
     const e=getImg(m.img); if(!e||e.ok) return ok();
     let n=0; const t=setInterval(()=>{if(e.ok||++n>40){clearInterval(t);ok()}},100);
@@ -1629,10 +1630,10 @@ async function renderFull(sc){
   return c;
 }
 const toBlob=(c,type,q)=>new Promise(r=>c.toBlob(r,type,q));
-function buildPdf(pages){
+function buildPdf(pages,land){
   const enc=new TextEncoder(), parts=[], offs=[]; let len=0;
   const push=d=>{const b=typeof d==="string"?enc.encode(d):d;parts.push(b);len+=b.length};
-  const PW=595.28, PH=841.89, N=pages.length;
+  const PW=land?841.89:595.28, PH=land?595.28:841.89, N=pages.length;
   push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
   offs[1]=len; push("1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n");
   offs[2]=len; push("2 0 obj\n<</Type/Pages/Count "+N+"/Kids["+pages.map((_,i)=>(3+3*i)+" 0 R").join(" ")+"]>>\nendobj\n");
@@ -1666,14 +1667,14 @@ async function doExport(kind){
     }else if(kind==="png"||kind==="jpg"){
       const c=await renderFull(1.5); blob=await toBlob(c,kind==="png"?"image/png":"image/jpeg",.92); name+="."+kind;
     }else{
-      const sc=1.5, full=await renderFull(sc), sh=Math.round(W*841.89/595.28), pages=[];
+      const full=await renderFull(1.5), sc=full.width/W, sh=PAGE, pages=[];
       for(let y=0;y<cur.h;y+=sh){
         const hh=Math.min(sh,cur.h-y), c=document.createElement("canvas"); c.width=full.width; c.height=Math.round(hh*sc);
         const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
         x.drawImage(full,0,Math.round(y*sc),full.width,c.height,0,0,c.width,c.height);
         const b=await toBlob(c,"image/jpeg",.9); pages.push({bytes:new Uint8Array(await b.arrayBuffer()),w:c.width,h:c.height});
       }
-      blob=buildPdf(pages); name+=".pdf";
+      blob=buildPdf(pages,(cur.po||"l")!=="p"); name+=".pdf";
     }
     if(!blob||!blob.size){toast("Не успях да направя файла",4000);return}
     await saveFile(name,blob);
@@ -1779,7 +1780,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-21.13";
+const APP_VER="2026-12-21.15";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
