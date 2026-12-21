@@ -281,6 +281,7 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
   </div>
   <div class="dmenu" id="dmenu" hidden>
     <button class="mi" id="miSearch"><span>Търсене</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <label class="mi"><span>Ориентация на листа</span><select id="poSel"><option value="p">Вертикална (A4)</option><option value="l">Хоризонтална (A4)</option></select></label>
     <label class="mi"><span>Фон на листа</span><select id="bgSel"><option value="wide">Широки редове</option><option value="narrow">Тесни редове</option><option value="grid">Квадратчета</option><option value="dots">Точки</option><option value="blank">Празен лист</option></select></label>
     <label class="mi"><span>Папка</span><select id="folderSel"></select></label>
     <hr>
@@ -375,21 +376,21 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-let SC=1.5; const W=1200, PAGE=850, LS="rb_notes_v1", LSS="rb_settings_v1";
+let SC=1.5, PAGE=850; const W=1200, MAXH=13000, PL=850, PP=1697, LS="rb_notes_v1", LSS="rb_settings_v1";
 const cv=$("cv"), ctx=cv.getContext("2d");
 let notes=[], cur=null, tip="p", ang=40, eraseMode="part", erasing=false, color="#111111", size=3, snap=true, scrollMode=false, hlO=32, eraseOnlyH=false;
 let col=null, dirty=false, drawing=null, hist=[], redoS=[], saveT=null, seenPen=(function(){try{return localStorage.getItem("rb_pen")==="1"}catch(e){return false}})(), migrated=false;
 const synced=new Set();
 
 const uid=()=>"n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function blank(){return {id:uid(),title:"",folder:"",bg:"wide",strokes:[],texts:[],imgs:[],h:1700,text:"",updated:Date.now()}}
+function blank(){return {id:uid(),title:"",folder:"",bg:"wide",po:"p",strokes:[],texts:[],imgs:[],h:1697,text:"",updated:Date.now()}}
 function setStatus(t){$("status").textContent=t}
 function msg(t,err){if(t) toast(t,err?7000:2500)}
 let toastT=null;
 function toast(t,ms){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),ms||1400)}
 function persistLocal(){try{localStorage.setItem(LS,JSON.stringify(notes.filter(isUsed)))}catch(e){}}
 function isUsed(n){return n.strokes.length||(n.texts&&n.texts.length)||(n.imgs&&n.imgs.length)||n.text||n.title}
-function clean(n){return JSON.parse(JSON.stringify({id:n.id,title:n.title||"",folder:n.folder||"",bg:n.bg||"wide",imgs:n.imgs||[],strokes:n.strokes,texts:n.texts||[],h:n.h,text:n.text||"",fav:!!n.fav,updated:n.updated}))}
+function clean(n){return JSON.parse(JSON.stringify({id:n.id,title:n.title||"",folder:n.folder||"",bg:n.bg||"wide",po:n.po||"l",imgs:n.imgs||[],strokes:n.strokes,texts:n.texts||[],h:n.h,text:n.text||"",fav:!!n.fav,updated:n.updated}))}
 
 
 /* ---------- снимки: локално (IndexedDB) и в облака (отделна колекция) ---------- */
@@ -484,6 +485,7 @@ function applyRes(force){
   },force?0:220);
 }
 function sizeCanvas(){
+  PAGE=cur.po==="p"?PP:PL;
   SC=wantSC();
   cv.width=Math.round(W*SC); cv.height=Math.round(cur.h*SC);
   cv.style.aspectRatio=W+" / "+cur.h;
@@ -995,7 +997,7 @@ function delNote(id){
 }
 function showCur(){
   cur.texts=cur.texts||[]; cur.imgs=cur.imgs||[]; cur.bg=cur.bg||"wide"; cur.folder=cur.folder||"";
-  $("bgSel").value=cur.bg; $("title").value=cur.title; $("recBar").hidden=true; sel=null; lasso=null; $("selBar").hidden=true;
+  $("bgSel").value=cur.bg; $("poSel").value=cur.po||"l"; $("title").value=cur.title; $("recBar").hidden=true; sel=null; lasso=null; $("selBar").hidden=true;
   sizeCanvas(); renderTexts();
 }
 function openNote(id){
@@ -1092,7 +1094,7 @@ function ensureHeight(){
   const k=kscale(); let need=cur.h;
   TL.querySelectorAll(".tb").forEach(el=>{need=Math.max(need,Math.ceil((el.offsetTop+el.offsetHeight)/k)+120)});
   (cur.imgs||[]).forEach(m=>{need=Math.max(need,Math.ceil(m.y+m.h)+120)});
-  if(need>cur.h){ while(cur.h<need&&cur.h<6000) cur.h+=PAGE; sizeCanvas(); applyK() }
+  if(need>cur.h){ while(cur.h<need&&cur.h<MAXH) cur.h+=PAGE; sizeCanvas(); applyK() }
 }
 function removeText(id){
   cur.texts=(cur.texts||[]).filter(x=>x.id!==id);
@@ -1463,6 +1465,10 @@ $("fName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault()
 $("folderSel").addEventListener("change",()=>{if(!cur)return;cur.folder=$("folderSel").value;touched();renderList()});
 
 /* ---------- фон на листа ---------- */
+$("poSel").addEventListener("change",()=>{ if(!cur) return; const np=$("poSel").value; if((cur.po||"l")===np) return;
+  let my=0; cur.strokes.forEach(st=>{my=Math.max(my,bb(st)[3])}); (cur.texts||[]).forEach(t=>{my=Math.max(my,t.y+80)}); (cur.imgs||[]).forEach(m=>{my=Math.max(my,m.y+m.h)});
+  const P=np==="p"?PP:PL; cur.po=np; cur.h=Math.min(MAXH,Math.max(P,Math.ceil((my+10)/P)*P)); hist=[]; redoS=[];
+  sizeCanvas(); renderTexts(); touched(); $("dmenu").hidden=true; toast("Листът е "+(np==="p"?"вертикален":"хоризонтален")+" A4 (написаното не се премества)",3000) });
 $("bgSel").addEventListener("change",()=>{if(!cur)return;cur.bg=$("bgSel").value;redraw();touched()});
 
 
@@ -1751,8 +1757,8 @@ $("clearBtn").onclick=()=>{
 };
 $("moreBtn").onclick=()=>{
   if(!cur) return;
-  if(cur.h>=6000){toast("Достигнат е максималният размер на бележката",2500);return}
-  const old=cur.h; cur.h=Math.min(cur.h+PAGE,6000); sizeCanvas(); touched();
+  if(cur.h+PAGE>MAXH){toast("Достигнат е максималният размер на бележката",2500);return}
+  const old=cur.h; cur.h+=PAGE; sizeCanvas(); touched();
   const sc=$("scroller"); sc.scrollTo({top:Math.max(0,old*kscale()-80),behavior:"smooth"});
   toast("Добавена е страница (общо "+Math.round(cur.h/PAGE)+")",2200);
 };
@@ -1769,7 +1775,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-21.11";
+const APP_VER="2026-12-21.12";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
