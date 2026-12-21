@@ -692,7 +692,7 @@ function onSnap(snap){
   renderList();
   if(!fromCache) setStatus("Синхронизирано ✓");
 }
-let unsubs=[], auth=null;
+let unsubs=[], auth=null, keyRef=null;
 function showLogin(msg){$("login").hidden=false;$("lgMsg").textContent=msg||""}
 function startCloud(u){
   const last=localStorage.getItem("rb_uid");
@@ -707,6 +707,12 @@ function startCloud(u){
     sn.docs.forEach(x=>{const v=x.data();if(v&&v.src&&!imgSrc.has(x.id)){imgSrc.set(x.id,v.src);idbPut(x.id,v.src);ch=true}});
     if(ch&&cur) redraw();
   },()=>{}));
+  keyRef=fs.doc("users/"+u.uid+"/cfg/key");
+  unsubs.push(keyRef.onSnapshot(d=>{
+    const k=d.exists&&d.data()&&d.data().k;
+    if(k&&k!==(localStorage.getItem("rb_key")||"")){try{localStorage.setItem("rb_key",k)}catch(e){} $("keyIn").value=k}
+    else if(!k&&!d.metadata.fromCache){const l=(localStorage.getItem("rb_key")||"").trim(); if(l) keyRef.set({k:l}).catch(()=>{})}
+  },()=>{}));
   unsubs.push(col.onSnapshot(onSnap,()=>{setStatus("Облакът не отговаря — работи се локално")}));
   $("outBtn").hidden=false; $("outBtn").textContent="Изход ("+(u.email||"")+")";
   if(!notes.length&&!cur) newNote();
@@ -719,7 +725,7 @@ async function initCloud(){
     auth=firebase.auth();
     try{await firebase.firestore().enablePersistence({synchronizeTabs:true})}catch(e){}
     auth.onAuthStateChanged(u=>{
-      if(!u){unsubs.forEach(f=>f());unsubs=[];col=null;colI=null;$("outBtn").hidden=true;
+      if(!u){unsubs.forEach(f=>f());unsubs=[];col=null;colI=null;keyRef=null;$("outBtn").hidden=true;
         if(!sessionStorage.getItem("rb_skip")){showLogin();setStatus("Не си влязъл")}else setStatus("Само на това устройство");return}
       $("login").hidden=true; startCloud(u);
     });
@@ -1463,7 +1469,7 @@ $("scrollBtn").onclick=()=>{
 };
 $("recBtn").onclick=recognize;
 $("keyIn").value=localStorage.getItem("rb_key")||"";
-$("keyOk").onclick=()=>{try{localStorage.setItem("rb_key",$("keyIn").value.trim());toast("Ключът е запазен на това устройство",2500)}catch(e){}};
+$("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem("rb_key",k)}catch(e){} if(keyRef) keyRef.set({k}).then(()=>toast("Ключът е запазен и за другите ти устройства",2500)).catch(()=>toast("Запазен само на това устройство",2500)); else toast("Ключът е запазен на това устройство",2500)};
 $("foldBtn").onclick=()=>{const m=$("main").classList.toggle("folded");$("foldBtn").textContent=m?"▾":"▴"};
 $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("newBtn").onclick=()=>{newNote(cur&&cur.folder?cur.folder:"");closeSide()};
