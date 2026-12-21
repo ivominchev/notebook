@@ -1,10 +1,8 @@
-// Тук се слагат данните от Firebase (стъпка 4 в SETUP.md).
-// Тези данни не са тайна — защитата е в правилата на базата (firestore.rules).
 window.FIREBASE_CONFIG = {
-  apiKey: "ВЪВЕДИ",
-  authDomain: "ВЪВЕДИ.firebaseapp.com",
-  projectId: "ВЪВЕДИ",
-  storageBucket: "ВЪВЕДИ.appspot.com",
-  messagingSenderId: "ВЪВЕДИ",
-  appId: "ВЪВЕДИ"
+  apiKey: "AIzaSyDrkEao5OKmhQjWFBX5FA4w-uTWgKk0ltU",
+  authDomain: "notebook-6d11c.firebaseapp.com",
+  projectId: "notebook-6d11c",
+  storageBucket: "notebook-6d11c.firebasestorage.app",
+  messagingSenderId: "261454495227",
+  appId: "1:261454495227:web:86e42455c4dc336a62df5e"
 };
