@@ -38,6 +38,7 @@ input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px sol
 .side h2{margin:0;padding:14px 14px 8px;font-size:16px}
 .side .new{margin:0 14px 10px}
 .list{overflow:auto;flex:1;padding:0 8px 12px}
+.side .setbtn{margin:8px 14px 14px;flex:none}
 .item{display:flex;align-items:center;gap:6px;padding:10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
 .item:hover{background:var(--bg)}
 .item.sel{background:var(--bg);border-color:var(--acc)}
@@ -85,6 +86,7 @@ input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px sol
   <button class="new" id="galBtn2">▦ Преглед на всички</button>
   <div class="frow" id="fRow" hidden><input id="fName" placeholder="Име на папката" autocomplete="off"><button id="fOk" class="on">ОК</button></div>
   <div class="list" id="list"></div>
+  <button class="new setbtn" id="popBtn" title="Профил, ключ за разпознаване, копие на данните">⚙️ Настройки</button>
 </aside>
 <div class="shade" id="shade"></div>
 
@@ -160,7 +162,6 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
     <button class="ic" id="galBtn" title="Преглед на всички папки и бележки">▦</button>
     <button class="ic" id="textBtn" title="Текст с клавиатура: натисни върху листа и пиши">Т</button>
     <button class="ic on" id="recBtn" title="Превърни почерка в текст">🔤</button>
-    <button class="ic" id="popBtn" title="Настройки">⚙️</button>
     <button class="ic" id="foldBtn" title="Скрий или покажи инструментите">▴</button>
   </div>
   <div class="tools" id="tools">
