@@ -372,7 +372,7 @@ const $=id=>document.getElementById(id);
 const W=1200, SC=1.5, PAGE=850, LS="rb_notes_v1", LSS="rb_settings_v1";
 const cv=$("cv"), ctx=cv.getContext("2d");
 let notes=[], cur=null, tip="p", ang=40, eraseMode="part", erasing=false, color="#111111", size=3, snap=true, scrollMode=false, hlO=32, eraseOnlyH=false;
-let col=null, dirty=false, drawing=null, hist=[], redoS=[], saveT=null, seenPen=false, migrated=false;
+let col=null, dirty=false, drawing=null, hist=[], redoS=[], saveT=null, seenPen=(function(){try{return localStorage.getItem("rb_pen")==="1"}catch(e){return false}})(), migrated=false;
 const synced=new Set();
 
 const uid=()=>"n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -697,16 +697,47 @@ function hoverTrack(e){
   }else if(btnBits(e)){hov.b=true;hov.t=now;holdUI()}
 }
 const held=()=>hov.b&&performance.now()-hov.t<3000;
+// пръст: влачене = местене, две пръсти = мащаб (писалката само пише)
+const fp=new Map(); let zoom=1, fpD=0;
+function setZoom(z,cx,cy){
+  const sc=$("scroller"), pa=$("paper"), r0=pa.getBoundingClientRect();
+  const fx=(cx-r0.left)/r0.width, fy=(cy-r0.top)/r0.height;
+  z=Math.max(1,Math.min(4,z)); zoom=z;
+  const base=Math.min(sc.clientWidth-12,1400);
+  pa.style.maxWidth=z>1?"none":""; pa.style.width=z>1?(base*z)+"px":"";
+  const r1=pa.getBoundingClientRect();
+  sc.scrollLeft+=r1.left+fx*r1.width-cx; sc.scrollTop+=r1.top+fy*r1.height-cy;
+}
+function fingerDown(e){
+  fp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(fp.size===2){const a=[...fp.values()];fpD=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
+}
+cv.addEventListener("pointermove",e=>{
+  const f=fp.get(e.pointerId); if(!f) return;
+  const sc=$("scroller");
+  if(fp.size===1){ sc.scrollLeft-=e.clientX-f.x; sc.scrollTop-=e.clientY-f.y; f.x=e.clientX; f.y=e.clientY; return }
+  const oldC=[...fp.values()].reduce((m,v)=>[m[0]+v.x/fp.size,m[1]+v.y/fp.size],[0,0]);
+  f.x=e.clientX; f.y=e.clientY;
+  const a=[...fp.values()]; if(a.length<2) return;
+  const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y), c=[(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2];
+  if(fpD>0) setZoom(zoom*d/fpD,c[0],c[1]);
+  sc.scrollLeft-=c[0]-oldC[0]; sc.scrollTop-=c[1]-oldC[1];
+  fpD=d;
+});
+["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,e=>{ if(fp.delete(e.pointerId)&&fp.size===1){const l=[...fp.values()][0];fpD=0;l.x=l.x} }));
+$("scroller").addEventListener("dblclick",()=>{ if(zoom>1){const r=$("scroller").getBoundingClientRect();setZoom(1,r.left+r.width/2,r.top+r.height/2)} });
+addEventListener("resize",()=>{ if(zoom>1) setZoom(zoom,innerWidth/2,innerHeight/2) });
 ["pointerover","pointerenter","pointerup"].forEach(n=>cv.addEventListener(n,e=>{if(!drawing){hoverTrack(e);dbg(e)}}));
 addEventListener("pointerup",()=>{hov.b=false;holdUI()},true);   // след докосване състоянието се опреснява от следващото движение над екрана
 cv.addEventListener("pointerdown",e=>{
   dbg(e); btnDownT=0; $("recBar").hidden=true;
   if(textMode&&cur&&!scrollMode&&!drawing){ e.preventDefault(); textPt=xy(e); return }   // кутията се създава при пускане: така се отваря клавиатурата
   if(!cur||scrollMode||drawing){hoverTrack(e);return}
-  if(e.pointerType==="pen") seenPen=true;
+  if(e.pointerType==="pen"&&!seenPen){seenPen=true;try{localStorage.setItem("rb_pen","1")}catch(_){}}
   // S Pen с натиснат бутон идва като „touch“, но малко преди това е бил над екрана с buttons=1
   const penAsTouch=e.pointerType==="touch"&&held();
-  if(e.pointerType==="touch"&&seenPen&&!penAsTouch){window.__rbLog&&window.__rbLog("=> отхвърлено като длан (hov.b="+hov.b+", преди "+Math.round(performance.now()-hov.t)+"мс)");return}    // отхвърляне на дланта
+  if(e.pointerType==="touch"&&seenPen&&!penAsTouch){window.__rbLog&&window.__rbLog("=> пръст: местене/мащаб");fingerDown(e);return}    // отхвърляне на дланта
   if(e.pointerType==="mouse"&&e.button===1) return;
   if(lassoMode){ lassoDown(e); return }
   hoverTrack(e);
@@ -1684,7 +1715,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-21.6";
+const APP_VER="2026-12-21.7";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
