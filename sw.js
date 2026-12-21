@@ -1,4 +1,4 @@
-const C = "rb-v1";
+const C = "rb-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -21,6 +21,6 @@ self.addEventListener("fetch", e => {
     }));
     return;
   }
-  e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); } return res; })
+  e.respondWith(fetch(r, { cache: "reload" }).then(res => { if (res.ok) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); } return res; })
     .catch(() => caches.match(r).then(h => h || caches.match("index.html"))));
 });

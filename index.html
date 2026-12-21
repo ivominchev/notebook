@@ -195,6 +195,8 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
         <button id="outBtn" hidden>Изход</button>
         <button id="instBtn" class="on" hidden>⬇ Инсталирай като програма</button>
         <button id="inBtn" class="on" hidden>Вход / регистрация</button>
+        <button id="updBtn" title="Изтегля най-новата версия на приложението">↻ Обнови приложението</button>
+        <span class="hintp" id="verHint"></span>
         <span class="hintp" id="acctHint">Влез, за да се пазят бележките в облака.</span>
       </section>
       <section><h4>Разпознаване на почерк</h4>
@@ -1572,7 +1574,14 @@ $("clearBtn").onclick=()=>{
   if(!clr){clr=true;$("clearBtn").textContent="Сигурен ли си?";setTimeout(()=>{clr=false;$("clearBtn").textContent="Изчисти"},3000);return}
   clr=false;$("clearBtn").textContent="Изчисти"; pushHist(); cur.strokes=[]; cur.texts=[]; redraw(); renderTexts(); touched();
 };
-$("moreBtn").onclick=()=>{ if(!cur) return; cur.h=Math.min(cur.h+PAGE,6000); sizeCanvas(); touched() };
+$("moreBtn").onclick=()=>{
+  if(!cur) return;
+  if(cur.h>=6000){toast("Достигнат е максималният размер на бележката",2500);return}
+  const old=cur.h; cur.h=Math.min(cur.h+PAGE,6000); sizeCanvas(); touched();
+  $("pgPop").hidden=true; $("pageBtn").classList.remove("on");
+  const sc=$("scroller"); sc.scrollTo({top:Math.max(0,old*kscale()-80),behavior:"smooth"});
+  toast("Добавена е страница (общо "+Math.round(cur.h/PAGE)+")",2200);
+};
 $("scrollBtn").onclick=()=>{
   scrollMode=!scrollMode;
   $("scrollBtn").classList.toggle("on",scrollMode);
@@ -1592,6 +1601,15 @@ $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidde
   document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!pop.contains(e.target)&&e.target!==b){pop.hidden=true;b.classList.remove("on")}},true);
 })();
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
+const APP_VER="2026-12-21.4";
+$("verHint").textContent="Версия "+APP_VER;
+$("updBtn").onclick=async()=>{
+  try{ toast("Обновявам…",4000);
+    const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister()));
+    const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k)));
+  }catch(e){}
+  location.href=location.pathname+"?u="+Date.now();
+};
 $("popClose").onclick=()=>{$("pop").hidden=true;$("popBtn").classList.remove("on")};
 $("pop").addEventListener("pointerdown",e=>{if(e.target===$("pop")){$("pop").hidden=true;$("popBtn").classList.remove("on")}});
 $("newBtn").onclick=()=>{newNote(cur&&cur.folder?cur.folder:"");closeSide()};
