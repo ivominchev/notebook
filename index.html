@@ -8,8 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -125,6 +125,10 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
 #tl.edit .tbbar,.tb:focus-within .tbbar{display:flex}
 .tb.low .tbbar{top:100%;margin-top:2px}
 .tbbar span{background:#fff;color:#222;border:1px solid #bbb;border-radius:8px;padding:2px 9px;font-size:14px;cursor:pointer;touch-action:none}
+.tbres{position:absolute;right:-13px;bottom:-13px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:none;align-items:center;justify-content:center;font-size:15px;touch-action:none;pointer-events:auto;cursor:nwse-resize;box-shadow:0 1px 4px #0006}
+#tl.edit .tbres,.tb:focus-within .tbres{display:flex}
+.erapop{position:fixed;z-index:40;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px #0006}
+.erapop[hidden]{display:none}
 .recbar{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;box-shadow:0 4px 18px #0005;z-index:28}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
 .toast.show{opacity:.92}
@@ -182,6 +186,7 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
     <button id="logBtn" hidden>🐞 Лог</button>
   </div>
   <div class="scroller" id="scroller">
+    <div class="erapop" id="eraPop" hidden><button id="eaPart">✂️ Трие под върха</button><button id="eaLine">➖ Трие цяла линия</button></div>
     <div class="paper" id="paper"><canvas id="cv"></canvas><canvas id="ov"></canvas><div id="tl"></div></div>
   </div>
 </main>
@@ -873,7 +878,10 @@ function makeBox(t){
   const bar=document.createElement("div"); bar.className="tbbar";
   const mv=document.createElement("span"); mv.textContent="✥"; mv.title="Премести";
   const del=document.createElement("span"); del.textContent="✕"; del.title="Изтрий";
-  bar.append(mv,del);
+  const sm=document.createElement("span"); sm.textContent="A−"; sm.title="По-дребен текст";
+  const lg=document.createElement("span"); lg.textContent="A+"; lg.title="По-едър текст";
+  bar.append(mv,sm,lg,del);
+  const rs=document.createElement("div"); rs.className="tbres"; rs.textContent="⇲"; rs.title="Дръпни, за да промениш ширината";
   const ta=document.createElement("textarea"); ta.rows=1; ta.value=t.t; ta.style.color=t.c||"#111"; ta.style.setProperty("--s",t.s||1);
   ta.addEventListener("input",()=>{t.t=ta.value;autosize(ta);ensureHeight();touched()});
   ta.addEventListener("blur",()=>{ if(!ta.value.trim()&&cur.texts.includes(t)) removeText(t.id) });
@@ -885,7 +893,16 @@ function makeBox(t){
     const up=()=>{mv.removeEventListener("pointermove",mm);mv.removeEventListener("pointerup",up);mv.removeEventListener("pointercancel",up);t.x=Math.round(t.x);t.y=snapY(t.y);posBox(el,t);ensureHeight();touched()};
     mv.addEventListener("pointermove",mm);mv.addEventListener("pointerup",up);mv.addEventListener("pointercancel",up);
   });
-  el.append(bar,ta); return el;
+  const bump=d=>ev=>{ev.preventDefault();t.s=Math.max(.5,Math.min(4,Math.round(((t.s||1)+d)*100)/100));ta.style.setProperty("--s",t.s);autosize(ta);ensureHeight();touched()};
+  sm.addEventListener("pointerdown",bump(-.15)); lg.addEventListener("pointerdown",bump(.15));
+  rs.addEventListener("pointerdown",ev=>{
+    ev.preventDefault(); ev.stopPropagation(); try{rs.setPointerCapture(ev.pointerId)}catch(_){}
+    const k=kscale(),sx=ev.clientX,ow=t.w;
+    const mm=e2=>{t.w=Math.max(120,Math.min(W-t.x-10,ow+(e2.clientX-sx)/k));posBox(el,t);TL.querySelectorAll("textarea").forEach(autosize)};
+    const up=()=>{rs.removeEventListener("pointermove",mm);rs.removeEventListener("pointerup",up);rs.removeEventListener("pointercancel",up);t.w=Math.round(t.w);posBox(el,t);TL.querySelectorAll("textarea").forEach(autosize);ensureHeight();touched()};
+    rs.addEventListener("pointermove",mm);rs.addEventListener("pointerup",up);rs.addEventListener("pointercancel",up);
+  });
+  el.append(bar,ta,rs); return el;
 }
 function addTextAt(pt){
   const x=Math.round(Math.max(20,Math.min(W-300,pt[0])));
@@ -1408,8 +1425,23 @@ function syncUI(){
   drawPreview(); saveSettings();
 }
 document.querySelectorAll(".tip").forEach(b=>b.onclick=()=>{tip=b.dataset.k;erasing=false;textMode=false;if(lassoMode){lassoMode=false;clearSel()}syncUI()});
+let eraLP=null, eraLPfired=false;
+(function(){
+  const eb=$("eraBtn"), pop=$("eraPop");
+  function sync(){ $("eaPart").classList.toggle("on",eraseMode==="part"); $("eaLine").classList.toggle("on",eraseMode!=="part") }
+  function open(){
+    const r=eb.getBoundingClientRect(); sync(); pop.hidden=false;
+    pop.style.top=(r.bottom+6)+"px"; pop.style.left=Math.max(6,Math.min(innerWidth-pop.offsetWidth-6,r.left))+"px";
+  }
+  eb.addEventListener("pointerdown",()=>{eraLPfired=false;clearTimeout(eraLP);eraLP=setTimeout(()=>{eraLPfired=true;open()},450)});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>eb.addEventListener(ev,()=>clearTimeout(eraLP)));
+  eb.addEventListener("contextmenu",e=>e.preventDefault());
+  const pick=m=>()=>{eraseMode=m;tempErase=false;clearTimeout(eraseT);erasing=true;textMode=false;if(lassoMode){lassoMode=false;clearSel()}pop.hidden=true;syncUI();toast(m==="part"?"Гумата трие само под върха":"Гумата трие цялата линия")};
+  $("eaPart").onclick=pick("part"); $("eaLine").onclick=pick("line");
+  document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!pop.contains(e.target)&&e.target!==eb)pop.hidden=true},true);
+})();
 $("eraModeBtn").onclick=()=>{eraseMode=eraseMode==="part"?"line":"part";syncUI();toast(eraseMode==="part"?"Гумата трие само под върха":"Гумата трие цялата линия")};
-$("eraBtn").onclick=()=>{tempErase=false;clearTimeout(eraseT);erasing=!erasing;if(erasing){textMode=false;if(lassoMode){lassoMode=false;clearSel()}}syncUI()};
+$("eraBtn").onclick=()=>{if(eraLPfired){eraLPfired=false;return}tempErase=false;clearTimeout(eraseT);erasing=!erasing;if(erasing){textMode=false;if(lassoMode){lassoMode=false;clearSel()}}syncUI()};
 document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{color=b.dataset.c;erasing=false;syncUI()});
 $("cpick").addEventListener("input",e=>{color=e.target.value;erasing=false;syncUI()});
 $("wid").addEventListener("input",e=>{size=+e.target.value;syncUI()});
@@ -1460,3 +1492,5 @@ if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWo
 </script>
 </body>
 </html>
+
+
