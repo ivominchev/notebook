@@ -369,7 +369,7 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const W=1200, SC=1.5, PAGE=850, LS="rb_notes_v1", LSS="rb_settings_v1";
+let SC=1.5; const W=1200, PAGE=850, LS="rb_notes_v1", LSS="rb_settings_v1";
 const cv=$("cv"), ctx=cv.getContext("2d");
 let notes=[], cur=null, tip="p", ang=40, eraseMode="part", erasing=false, color="#111111", size=3, snap=true, scrollMode=false, hlO=32, eraseOnlyH=false;
 let col=null, dirty=false, drawing=null, hist=[], redoS=[], saveT=null, seenPen=(function(){try{return localStorage.getItem("rb_pen")==="1"}catch(e){return false}})(), migrated=false;
@@ -461,8 +461,25 @@ function drawStroke(x,s,ov){
   }
   x.restore();
 }
+function wantSC(){
+  const pw=$("paper").getBoundingClientRect().width||W, dpr=window.devicePixelRatio||1;
+  let v=Math.max(1.5,pw*dpr/W);
+  const cap=Math.min(Math.sqrt(26e6/(W*cur.h)),8192/cur.h,8192/W);   // граница за паметта
+  return Math.max(1,Math.min(v,cap));
+}
+let resT=null;
+function applyRes(force){
+  clearTimeout(resT);
+  if(!cur) return;
+  resT=setTimeout(()=>{
+    if(drawing){applyRes(force);return}
+    const v=wantSC();
+    if(force||Math.abs(v-SC)/SC>0.12){SC=v;cv.width=Math.round(W*SC);cv.height=Math.round(cur.h*SC);redraw()}
+  },force?0:220);
+}
 function sizeCanvas(){
-  cv.width=W*SC; cv.height=cur.h*SC;
+  SC=wantSC();
+  cv.width=Math.round(W*SC); cv.height=Math.round(cur.h*SC);
   cv.style.aspectRatio=W+" / "+cur.h;
   $("ov").width=W; $("ov").height=cur.h;
   redraw(); drawOv();
@@ -1143,7 +1160,7 @@ function addTextAt(pt){
   const el=makeBox(t); TL.append(el); applyK();
   const ta=el.querySelector(".ted"); ta.focus();
 }
-if(window.ResizeObserver) new ResizeObserver(()=>{if(cur) applyK()}).observe($("paper"));
+if(window.ResizeObserver) new ResizeObserver(()=>{if(cur){applyK();applyRes()}}).observe($("paper"));
 cv.addEventListener("pointerup",()=>{ if(textPt){const p=textPt;textPt=null;addTextAt(p)} });
 cv.addEventListener("pointercancel",()=>{textPt=null});
 $("textBtn").onclick=()=>{textMode=!textMode;if(textMode){erasing=false;if(lassoMode){lassoMode=false;clearSel()}}syncUI();if(textMode)toast("Натисни върху листа и пиши с клавиатурата",2200)};
@@ -1715,7 +1732,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-21.7";
+const APP_VER="2026-12-21.8";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
