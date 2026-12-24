@@ -450,6 +450,9 @@ function drawNib(x,s,pts){
     const A=pts[i-1],B=pts[i];
     x.beginPath();x.moveTo(A[0]-dx,A[1]-dy);x.lineTo(A[0]+dx,A[1]+dy);x.lineTo(B[0]+dx,B[1]+dy);x.lineTo(B[0]-dx,B[1]-dy);x.closePath();x.fill();
   }
+  // челото на върха в началото: същото, което се вижда и при писане
+  x.lineWidth=Math.max(1.6,L*0.36);x.lineCap="round";
+  x.beginPath();x.moveTo(pts[0][0]-dx,pts[0][1]-dy);x.lineTo(pts[0][0]+dx,pts[0][1]+dy);x.stroke();
   x.lineWidth=1.2;x.beginPath();x.moveTo(pts[0][0],pts[0][1]);
   for(let i=1;i<pts.length;i++)x.lineTo(pts[i][0],pts[i][1]);
   x.stroke();
@@ -1809,7 +1812,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{ penShow();const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-24.3";
+const APP_VER="2026-12-24.4";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
