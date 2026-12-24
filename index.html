@@ -191,7 +191,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 #pgChip span{min-width:46px;text-align:center}
 #pgChip.one #pgUp,#pgChip.one #pgNum,#pgChip.one #pgDn,#pgChip.one #pgDel,#pgChip.one #pgFit{display:none}
 .paper{position:relative;max-width:1400px;margin:0 auto;background:#fff;border-radius:4px;box-shadow:0 1px 4px #0003}
-canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none}
+canvas#cv{position:absolute;left:0;width:100%;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none}
 .scroller.scrolling canvas#cv{touch-action:auto;cursor:default}
 .lasso canvas#cv{cursor:cell}
 /* текст върху платното */
@@ -484,11 +484,10 @@ function drawStroke(x,s,ov){
   x.restore();
 }
 function wantSC(){
-  const pw=$("paper").getBoundingClientRect().width||W, dpr=window.devicePixelRatio||1;
-  let v=Math.max(1.5,pw*dpr/W);
-  const cap=Math.min(Math.sqrt(26e6/(W*cur.h)),8192/cur.h,8192/W);   // граница за паметта
-  return Math.max(1,Math.min(v,cap));
+  const pw=cvRect().width||W, dpr=window.devicePixelRatio||1;
+  return Math.max(.4, Math.min(pw*dpr/W, 4096/W, 3));   // височината я ограничава прозорецът
 }
+
 let resT=null;
 function applyRes(force){
   clearTimeout(resT);
@@ -496,15 +495,18 @@ function applyRes(force){
   resT=setTimeout(()=>{
     if(drawing){resT=setTimeout(()=>applyRes(force),260);return}
     const v=wantSC();
-    if(force||Math.abs(v-SC)/SC>0.12){SC=v;cv.width=Math.round(W*SC);cv.height=Math.round(cur.h*SC);redraw()}
+    if(force||Math.abs(v-SC)/SC>0.12) sizeCanvas();
   },force?0:220);
 }
 function sizeCanvas(){
   dropRect();
   PAGE=cur.po==="p"?PP:PL;
-  SC=wantSC();
-  cv.width=Math.round(W*SC); cv.height=Math.round(cur.h*SC);
-  cv.style.aspectRatio=W+" / "+cur.h;
+  SC=wantSC(); fitSC();
+  const pa=$("paper"); pa.style.aspectRatio=W+" / "+cur.h;
+  rectC=null;
+  const w=winCalc(); winY=w[0]; winH=w[1];
+  cv.width=Math.round(W*SC); cv.height=Math.round(winH*SC);
+  cv.style.top=(winY/cur.h*100)+"%"; cv.style.height=(winH/cur.h*100)+"%";
   $("ov").width=W; $("ov").height=cur.h;
   redraw(); drawOv();
 }
@@ -517,27 +519,59 @@ function drawBg(x,bg,h){
 let rdPend=false;
 function redrawSoon(){ if(rdPend) return; rdPend=true; requestAnimationFrame(()=>{rdPend=false;redraw()}) }
 function redraw(){
-  ctx.setTransform(SC,0,0,SC,0,0);
-  ctx.globalAlpha=1; ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,cur.h);
+  ctx.setTransform(SC,0,0,SC,0,-winY*SC);
+  const y1=winY+winH;
+  ctx.globalAlpha=1; ctx.fillStyle="#fff"; ctx.fillRect(0,winY,W,winH);
   drawBg(ctx,cur.bg||"wide",cur.h);
   // отделни листове: сива междина с лека сянка между страниците (само на екрана, под мастилото — за да не трие написаното)
   { const G=40, bgc=getComputedStyle(document.body).backgroundColor||"#f5f6f8";
     for(let y=PAGE,n=2;y<cur.h;y+=PAGE,n++){
+      if(y+60<winY||y-60>y1) continue;
       ctx.fillStyle=bgc; ctx.fillRect(0,y-G/2,W,G);
       let g=ctx.createLinearGradient(0,y-G/2-14,0,y-G/2); g.addColorStop(0,"rgba(0,0,0,0)"); g.addColorStop(1,"rgba(0,0,0,.16)"); ctx.fillStyle=g; ctx.fillRect(0,y-G/2-14,W,14);
       g=ctx.createLinearGradient(0,y+G/2,0,y+G/2+14); g.addColorStop(0,"rgba(0,0,0,.16)"); g.addColorStop(1,"rgba(0,0,0,0)"); ctx.fillStyle=g; ctx.fillRect(0,y+G/2,W,14);
       ctx.fillStyle="#8a94a8"; ctx.font="20px sans-serif"; ctx.textAlign="center"; ctx.fillText("стр. "+n,W/2,y+7); ctx.textAlign="start";
     } }
-  (cur.imgs||[]).forEach(m=>{const e=getImg(m.img);if(e&&e.ok){ctx.globalAlpha=1;ctx.drawImage(e,m.x,m.y,m.w,m.h)}});
-  cur.strokes.forEach(s=>drawStroke(ctx,s));
+  (cur.imgs||[]).forEach(m=>{if(m.y+m.h<winY||m.y>y1)return;const e=getImg(m.img);if(e&&e.ok){ctx.globalAlpha=1;ctx.drawImage(e,m.x,m.y,m.w,m.h)}});
+  cur.strokes.forEach(s=>{const b=bb(s); if(b[3]<winY||b[1]>y1) return; drawStroke(ctx,s)});
 }
 let rectC=null;
-const cvRect=()=>rectC||(rectC=cv.getBoundingClientRect());
+const cvRect=()=>rectC||(rectC=$("paper").getBoundingClientRect());
 const dropRect=()=>{rectC=null};
 ["scroll","resize","orientationchange"].forEach(n=>addEventListener(n,dropRect,true));
 function xy(e){
   const r=cvRect();
   return [(e.clientX-r.left)*W/r.width, (e.clientY-r.top)*cur.h/r.height, (e.pressure||0.5)*100];
+}
+/* Платното покрива само видимата част от бележката. Така остава малко и бързо,
+   независимо колко е написано. Рисува се в координатите на бележката както преди. */
+let winY=0, winH=0;
+function visRange(){
+  const sc=$("scroller"), r=cvRect(), k=r.height/cur.h;
+  const y0=Math.max(0,(sc.getBoundingClientRect().top-r.top)/k);
+  return [y0, Math.min(cur.h, sc.clientHeight/k)];
+}
+function fitSC(){                 // платното трябва да покрива поне видимото
+  const vh=visRange()[1];
+  if(vh*SC>4096) SC=4096/vh;
+  if(W*vh*SC*SC>9e6) SC=Math.sqrt(9e6/(W*vh));
+  SC=Math.max(.25,SC);
+}
+function winCalc(){
+  const [v0,vh]=visRange();
+  const maxH=Math.min(4096/SC, 8e6/(W*SC*SC));
+  const h=Math.min(cur.h, Math.max(vh*1.9, vh+PAGE*0.6), maxH);
+  return [Math.max(0,Math.min(cur.h-h, v0-(h-vh)/2)), h];
+}
+let winT=0;
+function winCheck(){
+  if(!cur||winT) return;
+  winT=requestAnimationFrame(()=>{ winT=0;
+    if(!cur||winH>=cur.h) return;
+    const [v0,vh]=visRange(), m=PAGE*0.12;
+    if(v0>=winY+m && v0+vh<=winY+winH-m) return;
+    sizeCanvas();
+  });
 }
 function pushHist(){redoS=[];hist.push(JSON.stringify({s:cur.strokes,i:cur.imgs||[]})); if(hist.length>30) hist.shift()}
 const bbc=new WeakMap();
@@ -785,7 +819,7 @@ $("pgDel").onclick=()=>{ if(!cur) return; const b=$("pgDel"), n=pgCur();
   cur.imgs=(cur.imgs||[]).filter(m=>{const c=m.y+m.h/2;return !(c>=y0&&c<y1)}).map(m=>m.y+m.h/2>=y1?mv(m,"y"):m);
   cur.h-=PAGE; hist=[]; redoS=[]; sel=null; sizeCanvas(); renderTexts(); touched(); pgUpd(); toast("Страница "+n+" е изтрита",2200) };
 $("pgUp").onclick=()=>pgGo(-1); $("pgDn").onclick=()=>pgGo(1);
-$("scroller").addEventListener("scroll",pgUpd,{passive:true});
+$("scroller").addEventListener("scroll",()=>{dropRect();pgUpd();winCheck()},{passive:true});
 setInterval(()=>{if(!document.hidden)pgUpd()},800);
 const fp=new Map(); let zoom=1, fpD=0;
 function setZoom(z,cx,cy){
@@ -1844,7 +1878,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{ penShow();const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-24.10";
+const APP_VER="2026-12-24.11";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
