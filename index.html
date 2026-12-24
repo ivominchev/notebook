@@ -1878,9 +1878,13 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{ penShow();const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-24.11";
+const APP_VER="2026-12-24.12";
 $("verHint").textContent="Версия "+APP_VER;
+try{ if(sessionStorage.getItem("rb_pop")){ sessionStorage.removeItem("rb_pop");
+  setTimeout(()=>{ $("popBtn").click(); $("verHint").style.transition="background .3s"; $("verHint").style.background="#ffe08a";
+    setTimeout(()=>{$("verHint").style.background=""},1600) },300) } }catch(e){}
 $("updBtn").onclick=async()=>{
+  try{ sessionStorage.setItem("rb_pop","1") }catch(e){}            // да се върнем в Настройки
   try{ toast("Обновявам…",4000);
     const rs=await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r=>r.unregister()));
     const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k)));
