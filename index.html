@@ -108,6 +108,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tpanel{position:fixed;z-index:42;width:min(330px,94vw);max-height:84vh;overflow:auto;background:#2a2b2f;color:#f4f4f4;border-radius:26px;padding:14px 16px 16px;box-shadow:0 10px 36px #000b}
 .tpanel[hidden]{display:none}
 .tpanel .tp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:17px}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper button{width:38px;height:38px;border-radius:50%;padding:0;font-size:20px;line-height:1;min-height:0}
+.stepper b{min-width:92px;text-align:center;font-weight:600}
 .tpanel .tpx{background:#ffffff1f;border:0;color:#fff;width:38px;height:38px;border-radius:50%;padding:0}
 .tpanel .tp-s,.tpanel .tg,.tpanel .tpwide{display:none}
 .tpanel[data-mode=pen] .m-pen,.tpanel[data-mode=hl] .m-hl,.tpanel[data-mode=er] .m-er{display:flex}
@@ -317,13 +320,7 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
       </section>
       <section><h4>Писалка</h4>
         <label class="wrap">След бутона на писалката се връща на писане след
-          <select id="penMsSel" style="min-height:34px">
-            <option value="1000">1 секунда</option>
-            <option value="2000">2 секунди</option>
-            <option value="3000">3 секунди</option>
-            <option value="6000">6 секунди</option>
-            <option value="0">не се връща само</option>
-          </select></label>
+          <span class="stepper"><button id="penMinus" aria-label="По-малко">−</button><b id="penVal">1,0 с</b><button id="penPlus" aria-label="Повече">+</button></span></label>
       </section>
       <section><h4>Разпознаване на почерк</h4>
         <label class="wrap">Ключ <input id="keyIn" type="password" placeholder="sk-ant-…" autocomplete="off" style="width:220px;padding:4px 8px;min-height:34px"></label>
@@ -461,7 +458,11 @@ function drawStroke(x,s,ov){
   const p=s.p,n=p.length/3; if(!n) return;
   const k=K[s.k||"p"];
   x.save(); setStyle(x,s,ov);
-  if(n===1){x.beginPath();x.arc(p[0],p[1],wid(s,p[2])/2,0,7);x.fill();x.restore();return}
+  if(n===1){                                   // едно докосване: широкият връх оставя чертичка, не кръгче
+    if(k.nib){const L=wid(s,50)/2,an=(s.a==null?40:s.a)*Math.PI/180,dx=Math.cos(an)*L,dy=-Math.sin(an)*L;
+      x.lineWidth=Math.max(1.6,wid(s,50)*0.18);x.lineCap="round";x.beginPath();x.moveTo(p[0]-dx,p[1]-dy);x.lineTo(p[0]+dx,p[1]+dy);x.stroke()}
+    else{x.beginPath();x.arc(p[0],p[1],wid(s,p[2])/2,0,7);x.fill()}
+    x.restore();return}
   if(k.nib){drawNib(x,s,nibPts(s));x.restore();return}
   if(s.g){
     x.lineWidth=wid(s,50); x.beginPath(); x.moveTo(p[0],p[1]);
@@ -1250,8 +1251,24 @@ function setSel(st,tx,im){
   if(!st.length&&!tx.length&&!im.length){clearSel();return}
   sel={strokes:st,texts:tx,imgs:im}; sel.box=selBox();
   $("selTxt").textContent="Избрани: "+(st.length+tx.length+im.length);
+  if(st.length) toast("Избери цвят или връх, за да ги смениш",2600);
   $("selBig").hidden=$("selSmall").hidden=false;
   $("selBar").hidden=false; drawOv();
+}
+function restyleSel(k){                       // смяна на цвят/връх/дебелина на вече написаното
+  if(!sel) return false;
+  const st=sel.strokes||[], tx=sel.texts||[];
+  if(!st.length&&!(k==="c"&&tx.length)) return false;
+  pushHist();
+  st.forEach(s=>{
+    if(k==="c") s.c=color;
+    else if(k==="k"){ s.k=tip; s.a=ang; s.o=(tip==="h"?hlO/100:null) }
+    else if(k==="w") s.w=size;
+    else if(k==="o"&&s.k==="h") s.o=hlO/100;
+  });
+  if(k==="c") tx.forEach(t=>t.c=color);
+  redraw(); drawOv(); touched();
+  return true;
 }
 function clearSel(){sel=null;lasso=null;$("selBar").hidden=true;drawOv()}
 function lassoDown(e){
@@ -1757,11 +1774,12 @@ function syncUI(){
   if(window.tpRefresh&&!$("toolPop").hidden) window.tpRefresh();
   drawPreview(); saveSettings();
 }
-document.querySelectorAll(".tip").forEach(b=>b.onclick=()=>{const was=b.classList.contains("on");tip=b.dataset.k;erasing=false;textMode=false;if(lassoMode){lassoMode=false;clearSel()}syncUI();if(was)window.openToolPop&&window.openToolPop(b);else $("toolPop").hidden=true});
+document.querySelectorAll(".tip").forEach(b=>b.onclick=()=>{const was=b.classList.contains("on");tip=b.dataset.k;erasing=false;textMode=false;if(sel&&(sel.strokes||[]).length){syncUI();restyleSel("k");return}if(lassoMode){lassoMode=false;clearSel()}syncUI();if(was)window.openToolPop&&window.openToolPop(b);else $("toolPop").hidden=true});
 $("eraBtn").onclick=()=>{tempErase=false;clearTimeout(eraseT);if(erasing){window.openToolPop&&window.openToolPop($("eraBtn"));return}erasing=true;textMode=false;if(lassoMode){lassoMode=false;clearSel()}$("toolPop").hidden=true;syncUI()};
-document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{color=b.dataset.c;erasing=false;syncUI()});
-$("cpick").addEventListener("input",e=>{color=e.target.value;erasing=false;syncUI()});
+document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{color=b.dataset.c;erasing=false;syncUI();restyleSel("c")});
+$("cpick").addEventListener("input",e=>{color=e.target.value;erasing=false;syncUI();restyleSel("c")});
 $("wid").addEventListener("input",e=>{size=+e.target.value;syncUI()});
+$("wid").addEventListener("change",()=>restyleSel("w"));
 $("ang").addEventListener("input",e=>{ang=+e.target.value;syncUI()});
 $("snapBtn").onclick=()=>{snap=!snap;syncUI();toast(snap?"Фигурите се оправят при задържане":"Фигурите са изключени")};
 $("undoBtn").onclick=()=>{ if(!cur||!hist.length) return; {redoS.push(JSON.stringify({s:cur.strokes,i:cur.imgs||[]})); const h=JSON.parse(hist.pop()); cur.strokes=Array.isArray(h)?h:h.s; if(!Array.isArray(h)) cur.imgs=h.i; if(sel) clearSel(); redraw(); touched()} };
@@ -1789,9 +1807,9 @@ $("recBtn").onclick=recognize;
 $("keyIn").value=localStorage.getItem("rb_key")||"";
 $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem("rb_key",k)}catch(e){} if(keyRef) keyRef.set({k}).then(()=>toast("Ключът е запазен и за другите ти устройства",2500)).catch(()=>toast("Запазен само на това устройство",2500)); else toast("Ключът е запазен на това устройство",2500)};
 
-$("popBtn").onclick=()=>{ $("penMsSel").value=String(penMs);const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
+$("popBtn").onclick=()=>{ penShow();const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-24.1";
+const APP_VER="2026-12-24.3";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
@@ -1814,12 +1832,13 @@ $("updBtn").onclick=async()=>{
   window.openToolPop=a=>{ dm.hidden=true; if(!tp.hidden&&tp._a===a){tp.hidden=true;return} tp._a=a; window.tpRefresh(); place(tp,a,false) };
   // цветове в панела
   ["#ff3b30","#ffa51f","#ffe600","#2ee6d0","#3399ff","#1a3cff","#9b30ff","#111111"].forEach(c=>{ const b=document.createElement("button"); b.dataset.c=c; b.style.background=c; b.setAttribute("aria-label",c);
-    b.onclick=()=>{color=c;erasing=false;syncUI()}; $("tpCols").append(b) });
-  { const l=document.createElement("label"); l.title="Друг цвят"; const i=document.createElement("input"); i.type="color"; i.value="#7b1fa2"; i.addEventListener("input",e=>{color=e.target.value;erasing=false;syncUI()}); l.append(i); $("tpCols").append(l) }
-  tp.querySelectorAll(".tpTip").forEach(b=>b.onclick=()=>{tip=b.dataset.k;erasing=false;textMode=false;syncUI()});
-  $("widMinus").onclick=()=>{size=Math.max(1,+(size-.5).toFixed(1));syncUI()};
-  $("widPlus").onclick=()=>{size=Math.min(12,+(size+.5).toFixed(1));syncUI()};
+    b.onclick=()=>{color=c;erasing=false;syncUI();restyleSel("c")}; $("tpCols").append(b) });
+  { const l=document.createElement("label"); l.title="Друг цвят"; const i=document.createElement("input"); i.type="color"; i.value="#7b1fa2"; i.addEventListener("input",e=>{color=e.target.value;erasing=false;syncUI();restyleSel("c")}); l.append(i); $("tpCols").append(l) }
+  tp.querySelectorAll(".tpTip").forEach(b=>b.onclick=()=>{tip=b.dataset.k;erasing=false;textMode=false;syncUI();restyleSel("k")});
+  $("widMinus").onclick=()=>{size=Math.max(1,+(size-.5).toFixed(1));syncUI();restyleSel("w")};
+  $("widPlus").onclick=()=>{size=Math.min(12,+(size+.5).toFixed(1));syncUI();restyleSel("w")};
   $("hlO").addEventListener("input",e=>{hlO=+e.target.value;syncUI()});
+  $("hlO").addEventListener("change",()=>restyleSel("o"));
   $("snapTg").onchange=e=>{snap=e.target.checked;syncUI()};
   $("onlyH").onchange=e=>{eraseOnlyH=e.target.checked;syncUI()};
   $("erP").onchange=()=>{eraseMode="part";syncUI()}; $("erL").onchange=()=>{eraseMode="line";syncUI()};
@@ -1877,7 +1896,9 @@ $("updBtn").onclick=async()=>{
   $("srchClose").onclick=()=>{$("srch").hidden=true};
   $("srch").addEventListener("pointerdown",e=>{if(e.target===$("srch"))$("srch").hidden=true});
 })();
-$("penMsSel").addEventListener("change",e=>{penMs=+e.target.value;saveSettings();toast(penMs?"Връща се на писане след "+(penMs/1000)+" с":"Гумата остава, докато не я изключиш",2600)});
+function penShow(){$("penVal").textContent=penMs?(penMs/1000).toFixed(1).replace(".",",")+" с":"не се връща"}
+const penSet=d=>{penMs=Math.max(0,Math.min(10000,penMs+d));penShow();saveSettings()};
+$("penMinus").onclick=()=>penSet(-500); $("penPlus").onclick=()=>penSet(500);
 $("popClose").onclick=()=>{$("pop").hidden=true;$("popBtn").classList.remove("on")};
 $("pop").addEventListener("pointerdown",e=>{if(e.target===$("pop")){$("pop").hidden=true;$("popBtn").classList.remove("on")}});
 $("newBtn").onclick=()=>{newNote(cur&&cur.folder?cur.folder:"");closeSide()};
