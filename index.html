@@ -217,6 +217,8 @@ canvas#cv{position:absolute;left:0;width:100%;touch-action:none;cursor:crosshair
 .recbar{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;box-shadow:0 4px 18px #0005;z-index:28}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
 .toast.show{opacity:.92}
+#diag{position:fixed;left:8px;top:92px;z-index:60;background:#000c;color:#8f8;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:6px 9px;border-radius:8px;pointer-events:none;white-space:pre}
+#diag[hidden]{display:none}
 #ring{position:fixed;left:0;top:0;display:none;border:2px solid #e53935;border-radius:50%;background:#e5393522;transform:translate(-50%,-50%);pointer-events:none;z-index:25}
 #log{position:fixed;left:0;right:0;bottom:0;margin:0;padding:6px 10px;max-height:34vh;overflow:hidden;background:#000c;color:#9fe;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;z-index:40;pointer-events:none;white-space:pre}
 </style>
@@ -321,6 +323,7 @@ canvas#cv{position:absolute;left:0;width:100%;touch-action:none;cursor:crosshair
       <section><h4>Писалка</h4>
         <label class="wrap">След бутона на писалката се връща на писане след
           <span class="stepper"><button id="penMinus" aria-label="По-малко">−</button><b id="penVal">1,0 с</b><button id="penPlus" aria-label="Повече">+</button></span></label>
+        <label class="wrap">Диагностика на забавянето <input type="checkbox" id="diagTg" style="width:22px;height:22px"></label>
       </section>
       <section><h4>Разпознаване на почерк</h4>
         <label class="wrap">Ключ <input id="keyIn" type="password" placeholder="sk-ant-…" autocomplete="off" style="width:220px;padding:4px 8px;min-height:34px"></label>
@@ -334,6 +337,7 @@ canvas#cv{position:absolute;left:0;width:100%;touch-action:none;cursor:crosshair
       <section hidden><button id="logBtn" hidden>🐞 Лог</button></section>
     </div>
   </div>
+  <div id="diag" hidden></div>
   <div id="pgChip" hidden><button id="pgUp" aria-label="Предишна страница">▲</button><span id="pgNum">1 / 1</span><button id="pgDn" aria-label="Следваща страница">▼</button><button id="zOut" aria-label="Намали" title="Намали">−</button><span id="zVal">100%</span><button id="zIn" aria-label="Увеличи" title="Увеличи">+</button><button id="pgFit" aria-label="Всички страници на екрана" title="Всички страници">⤢</button><button id="pgDel" aria-label="Изтрий тази страница" title="Изтрий страницата">🗑</button></div>
   <div class="scroller" id="scroller">
     
@@ -396,9 +400,15 @@ function setStatus(t){$("status").textContent=t}
 function msg(t,err){if(t) toast(t,err?7000:2500)}
 let toastT=null;
 function toast(t,ms){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),ms||1400)}
+let listSig="";
+function renderListSoon(){                     // списъкът се пречертава само ако наистина се е променил
+  const sig=notes.map(n=>n.id+":"+(n.title||"")+":"+(n.fav?1:0)+":"+(n.folder||"")).join("|")+"|"+Math.floor(Date.now()/60000);
+  if(sig===listSig) return; listSig=sig; renderList();
+}
 function persistLocal(){try{localStorage.setItem(LS,JSON.stringify(notes.filter(isUsed)))}catch(e){}}
 function isUsed(n){return n.strokes.length||(n.texts&&n.texts.length)||(n.imgs&&n.imgs.length)||n.text||n.title}
-function clean(n){return JSON.parse(JSON.stringify({id:n.id,title:n.title||"",folder:n.folder||"",bg:n.bg||"wide",po:n.po||"l",imgs:n.imgs||[],strokes:n.strokes,texts:n.texts||[],h:n.h,text:n.text||"",fav:!!n.fav,updated:n.updated}))}
+function raw(n){return ({id:n.id,title:n.title||"",folder:n.folder||"",bg:n.bg||"wide",po:n.po||"l",imgs:n.imgs||[],strokes:n.strokes,texts:n.texts||[],h:n.h,text:n.text||"",fav:!!n.fav,updated:n.updated})}
+function clean(n){return JSON.parse(JSON.stringify(raw(n)))}
 
 
 /* ---------- снимки: локално (IndexedDB) и в облака (отделна колекция) ---------- */
@@ -722,8 +732,30 @@ function tryShape(){
   try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}
 }
 
+/* ---------- измерване на забавянето ---------- */
+let diag=false, dN=0, dT=0, dMax=0, dGap=0, dLast=0, dLag=0, dShow=0, dKeep="пиши, за да се измери";
+function diagFrame(ts){
+  if(!diag) return;
+  if(dLast){const g=ts-dLast; if(g>dGap) dGap=g}
+  dLast=ts;
+  if(ts-dShow>600){
+    const dt=(ts-dShow)/1000; dShow=ts;
+    if(dN){ dKeep="точки/сек   "+Math.round(dN/dt)+
+      "\nобработка   ср "+(dT/dN).toFixed(2)+" мс, макс "+dMax.toFixed(1)+" мс"+
+      "\nизоставане  "+dLag.toFixed(0)+" px"; }
+    $("diag").textContent=dKeep+"\nнай-дълъг кадър  "+dGap.toFixed(0)+" мс\nплатно  "+cv.width+"x"+cv.height;
+    dN=0;dT=0;dMax=0;dGap=0;
+  }
+  requestAnimationFrame(diagFrame);
+}
+function diagOn(v){
+  diag=v; $("diag").hidden=!v; dLast=0; dShow=0;
+  if(v) requestAnimationFrame(diagFrame);
+}
+
 /* ---------- рисуване ---------- */
 function addPoint(e){
+  const dT0=diag?performance.now():0;
   const raw=xy(e);
   if(drawing.erase){ if(e.pointerType==="pen"&&!(e.pressure>0)) return; eraseSweep(drawing.ep,raw); drawing.ep=raw; ringAt(e); return }
   if(drawing.locked) return;
@@ -737,6 +769,7 @@ function addPoint(e){
     q[0]+=(raw[0]-q[0])*f;q[1]+=(raw[1]-q[1])*f;q[2]+=(raw[2]-q[2])*f; pt=q.slice();
   }
   drawing.praw=[raw[0],raw[1]];
+  if(diag){const q=p.length/3; if(q) dLag=Math.hypot(p[(q-1)*3]-raw[0],p[(q-1)*3+1]-raw[1])}
   const n=p.length/3;
   if(n&&Math.hypot(p[(n-1)*3]-pt[0],p[(n-1)*3+1]-pt[1])<2) {drawing.last=raw;return}
   p.push(+pt[0].toFixed(1),+pt[1].toFixed(1),Math.round(pt[2]));
@@ -753,6 +786,7 @@ function addPoint(e){
     ctx.stroke(); ctx.restore();
   }
   // таймер за „задържане“ → оправяне на фигурата
+  if(diag){const d=performance.now()-dT0; dN++; dT+=d; if(d>dMax) dMax=d}
   const h=drawing.hold;
   if(!h||Math.hypot(pt[0]-h[0],pt[1]-h[1])>6){
     drawing.hold=[pt[0],pt[1]];
@@ -959,16 +993,27 @@ cv.addEventListener("pointercancel",endDraw);
 /* ---------- запис и синхронизация ---------- */
 function touched(){
   dirty=true; setStatus("Записва се…");
-  clearTimeout(saveT); saveT=setTimeout(save,700);
+  clearTimeout(saveT); saveT=setTimeout(saveWhenFree,1200);
+}
+function saveWhenFree(){                       // записваме чак когато писалката е вдигната и браузърът е свободен
+  clearTimeout(saveT);
+  if(drawing||lasso){ saveT=setTimeout(saveWhenFree,500); return }
+  let done=false;
+  const go=()=>{ if(done) return;
+    if(drawing||lasso){ clearTimeout(saveT); saveT=setTimeout(saveWhenFree,500); return }
+    done=true; clearTimeout(saveT); save() };
+  saveT=setTimeout(go,900);                    // гаранция, ако браузърът не даде „свободен“ момент
+  if(window.requestIdleCallback) requestIdleCallback(go,{timeout:700});
 }
 function save(){
   clearTimeout(saveT);
   if(!cur||!dirty) return;
   dirty=false; cur.updated=Date.now();
-  persistLocal(); renderList();
+  persistLocal(); renderListSoon();
   if(col){
-    const doc=clean(cur);
-    if(JSON.stringify(doc).length>900000){setStatus("Бележката е твърде голяма за облака — запазена е само тук");return}
+    const js=JSON.stringify(raw(cur));          // един път, не три
+    if(js.length>900000){setStatus("Бележката е твърде голяма за облака — запазена е само тук");return}
+    const doc=JSON.parse(js);
     col.doc(cur.id).set(doc).then(()=>{synced.add(doc.id);setStatus("Запазено в облака ✓")})
       .catch(()=>setStatus("Запазено само на това устройство"));
   }else setStatus("Запазено само на това устройство");
@@ -1876,9 +1921,9 @@ $("recBtn").onclick=recognize;
 $("keyIn").value=localStorage.getItem("rb_key")||"";
 $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem("rb_key",k)}catch(e){} if(keyRef) keyRef.set({k}).then(()=>toast("Ключът е запазен и за другите ти устройства",2500)).catch(()=>toast("Запазен само на това устройство",2500)); else toast("Ключът е запазен на това устройство",2500)};
 
-$("popBtn").onclick=()=>{ penShow();const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
+$("popBtn").onclick=()=>{ penShow(); $("diagTg").checked=diag;const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-24.12";
+const APP_VER="2026-12-24.13";
 $("verHint").textContent="Версия "+APP_VER;
 try{ if(sessionStorage.getItem("rb_pop")){ sessionStorage.removeItem("rb_pop");
   setTimeout(()=>{ $("popBtn").click(); $("verHint").style.transition="background .3s"; $("verHint").style.background="#ffe08a";
@@ -1972,6 +2017,7 @@ $("updBtn").onclick=async()=>{
 function penShow(){$("penVal").textContent=penMs?(penMs/1000).toFixed(1).replace(".",",")+" с":"не се връща"}
 const penSet=d=>{penMs=Math.max(0,Math.min(10000,penMs+d));penShow();saveSettings()};
 $("penMinus").onclick=()=>penSet(-500); $("penPlus").onclick=()=>penSet(500);
+$("diagTg").onchange=e=>diagOn(e.target.checked);
 $("popClose").onclick=()=>{$("pop").hidden=true;$("popBtn").classList.remove("on")};
 $("pop").addEventListener("pointerdown",e=>{if(e.target===$("pop")){$("pop").hidden=true;$("popBtn").classList.remove("on")}});
 $("newBtn").onclick=()=>{newNote(cur&&cur.folder?cur.folder:"");closeSide()};
