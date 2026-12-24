@@ -730,10 +730,13 @@ function addPoint(e){
   const s=drawing.s, p=s.p;
   let pt;
   if(!drawing.sm){drawing.sm=raw.slice();pt=raw}
-  else{                                                // изглаждане на входа
-    const f=0.42,q=drawing.sm;
+  else{                                // изглаждане на входа: по-слабо при бързо писане, за да не изостава мастилото
+    const q=drawing.sm, pr=drawing.praw||raw;
+    const sp=Math.hypot(raw[0]-pr[0],raw[1]-pr[1]);     // истинска скорост между две събития
+    const f=sp>9?0.85:(sp>4.5?0.62:0.45);
     q[0]+=(raw[0]-q[0])*f;q[1]+=(raw[1]-q[1])*f;q[2]+=(raw[2]-q[2])*f; pt=q.slice();
   }
+  drawing.praw=[raw[0],raw[1]];
   const n=p.length/3;
   if(n&&Math.hypot(p[(n-1)*3]-pt[0],p[(n-1)*3+1]-pt[1])<2) {drawing.last=raw;return}
   p.push(+pt[0].toFixed(1),+pt[1].toFixed(1),Math.round(pt[2]));
@@ -1855,7 +1858,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{ penShow(); volShow(); $("sndTg").checked=sndOn;const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-24.7";
+const APP_VER="2026-12-24.8";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
