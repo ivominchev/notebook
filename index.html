@@ -1818,7 +1818,7 @@ function syncUI(){
   if(window.tpRefresh&&!$("toolPop").hidden) window.tpRefresh();
   drawPreview(); saveSettings();
 }
-document.querySelectorAll(".tip").forEach(b=>b.onclick=()=>{const was=b.classList.contains("on");tip=b.dataset.k;erasing=false;textMode=false;if(sel&&(sel.strokes||[]).length){syncUI();restyleSel("k");return}if(lassoMode){lassoMode=false;clearSel()}syncUI();if(was)window.openToolPop&&window.openToolPop(b);else $("toolPop").hidden=true});
+document.querySelectorAll(".tip").forEach(b=>b.onclick=()=>{const was=b.classList.contains("on");tip=b.dataset.k;erasing=false;textMode=false;if(sel&&(sel.strokes||[]).length){syncUI();restyleSel("k");window.openToolPop&&window.openToolPop(b);return}if(lassoMode){lassoMode=false;clearSel()}syncUI();if(was)window.openToolPop&&window.openToolPop(b);else $("toolPop").hidden=true});
 $("eraBtn").onclick=()=>{tempErase=false;clearTimeout(eraseT);if(erasing){window.openToolPop&&window.openToolPop($("eraBtn"));return}erasing=true;textMode=false;if(lassoMode){lassoMode=false;clearSel()}$("toolPop").hidden=true;syncUI()};
 document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{color=b.dataset.c;erasing=false;syncUI();restyleSel("c")});
 $("cpick").addEventListener("input",e=>{color=e.target.value;erasing=false;syncUI();restyleSel("c")});
@@ -1853,7 +1853,7 @@ $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem
 
 $("popBtn").onclick=()=>{ penShow(); $("sndTg").checked=sndOn;const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-24.5";
+const APP_VER="2026-12-24.6";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
