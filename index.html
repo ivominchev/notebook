@@ -321,6 +321,7 @@ canvas#cv{display:block;width:100%;height:auto;touch-action:none;cursor:crosshai
       <section><h4>Писалка</h4>
         <label class="wrap">След бутона на писалката се връща на писане след
           <span class="stepper"><button id="penMinus" aria-label="По-малко">−</button><b id="penVal">1,0 с</b><button id="penPlus" aria-label="Повече">+</button></span></label>
+        <label class="wrap">Звук от писалка по хартия <input type="checkbox" id="sndTg" style="width:22px;height:22px"></label>
       </section>
       <section><h4>Разпознаване на почерк</h4>
         <label class="wrap">Ключ <input id="keyIn" type="password" placeholder="sk-ant-…" autocomplete="off" style="width:220px;padding:4px 8px;min-height:34px"></label>
@@ -679,10 +680,50 @@ function tryShape(){
   try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}
 }
 
+/* ---------- звук от писалка по хартия ---------- */
+let sndOn=false, actx=null, snd=null, sndIdle=null, sndP=null, sndT=0;
+function sndInit(){
+  if(actx||!sndOn) return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    actx=new AC({latencyHint:"interactive"});
+    const sr=actx.sampleRate, buf=actx.createBuffer(1,Math.round(sr*2),sr), d=buf.getChannelData(0);
+    let last=0;
+    for(let i=0;i<d.length;i++){const w=Math.random()*2-1; last=(last+0.06*w)/1.06; d[i]=Math.max(-1,Math.min(1,last*4))}
+    const src=actx.createBufferSource(); src.buffer=buf; src.loop=true;
+    const hp=actx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=800;
+    const bp=actx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=2400; bp.Q.value=0.7;
+    const g=actx.createGain(); g.gain.value=0;
+    src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(actx.destination);
+    src.start(); snd={src,g,bp};
+  }catch(e){ snd=null }
+}
+function sndWake(){                       // върви постоянно, за да няма забавяне при допир
+  if(!sndOn) return; sndInit();
+  if(actx&&actx.state!=="running") actx.resume().catch(()=>{});
+  clearTimeout(sndIdle); sndIdle=setTimeout(()=>{try{actx&&actx.state==="running"&&actx.suspend()}catch(e){}},120000);
+}
+function sndOff(){ try{ if(snd) snd.g.gain.cancelScheduledValues(actx.currentTime), snd.g.gain.setTargetAtTime(0,actx.currentTime,0.03) }catch(e){} sndP=null }
+function sndMove(pt){
+  if(!snd||!sndOn||!actx||actx.state!=="running") return;
+  const t=performance.now(); if(t-sndT<10) return;
+  const dt=Math.max(8,t-sndT); let v=0;
+  if(sndP) v=Math.hypot(pt[0]-sndP[0],pt[1]-sndP[1])/dt;
+  sndP=[pt[0],pt[1]]; sndT=t;
+  const base=tip==="h"?0.35:(tip==="c"||tip==="m"?0.7:0.5);
+  const lvl=Math.min(1,v/1.5)*base*0.5;
+  const now=actx.currentTime;
+  snd.g.gain.setTargetAtTime(lvl,now,0.015);
+  snd.bp.frequency.setTargetAtTime(1600+Math.min(1,v/2)*2400,now,0.04);
+}
+addEventListener("pointerdown",sndWake,true);
+window.__rbSnd=()=>({on:sndOn,state:actx&&actx.state,gain:snd?+snd.g.gain.value.toFixed(4):null});
+
 /* ---------- рисуване ---------- */
 function addPoint(e){
   const raw=xy(e);
   if(drawing.erase){ if(e.pointerType==="pen"&&!(e.pressure>0)) return; eraseSweep(drawing.ep,raw); drawing.ep=raw; ringAt(e); return }
+  sndMove(raw);
   if(drawing.locked) return;
   const s=drawing.s, p=s.p;
   let pt;
@@ -860,7 +901,7 @@ cv.addEventListener("pointermove",e=>{
 function endDraw(e){
   if(!drawing||e.pointerId!==drawing.id) return;
   clearTimeout(drawing.timer);
-  const d=drawing; drawing=null; $("ring").style.display="none";
+  const d=drawing; drawing=null; $("ring").style.display="none"; sndOff();
   if(d.erase&&tempErase) eraseTimer(penMs);                       // връща се на писане според настройката
   if(!d.erase&&!d.locked&&d.last&&d.s.p.length>=3){            // довършване до реалния край
     const p=d.s.p,n=p.length/3;
@@ -1764,7 +1805,7 @@ function drawPreview(){
   const p=[]; for(let i=0;i<=24;i++){const t=i/24;p.push(10+t*100,18+Math.sin(t*6.5)*8,35+Math.sin(t*Math.PI)*50)}
   drawStroke(x,{c:color,w:size,k:tip,a:ang,o:(tip==="h"?hlO/100:null),p},null);
 }
-function saveSettings(){try{localStorage.setItem(LSS,JSON.stringify({tip,color,size,snap,ang,eraseMode,hlO,eraseOnlyH,penMs}))}catch(e){}}
+function saveSettings(){try{localStorage.setItem(LSS,JSON.stringify({tip,color,size,snap,ang,eraseMode,hlO,eraseOnlyH,penMs,sndOn}))}catch(e){}}
 function syncUI(){
   document.querySelectorAll(".tip").forEach(b=>b.classList.toggle("on",!erasing&&!lassoMode&&b.dataset.k===tip));
   $("lassoBtn").classList.toggle("on",lassoMode); $("paper").classList.toggle("lasso",lassoMode);
@@ -1810,9 +1851,9 @@ $("recBtn").onclick=recognize;
 $("keyIn").value=localStorage.getItem("rb_key")||"";
 $("keyOk").onclick=()=>{const k=$("keyIn").value.trim();try{localStorage.setItem("rb_key",k)}catch(e){} if(keyRef) keyRef.set({k}).then(()=>toast("Ключът е запазен и за другите ти устройства",2500)).catch(()=>toast("Запазен само на това устройство",2500)); else toast("Ключът е запазен на това устройство",2500)};
 
-$("popBtn").onclick=()=>{ penShow();const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
+$("popBtn").onclick=()=>{ penShow(); $("sndTg").checked=sndOn;const p=$("pop");p.hidden=!p.hidden;$("acctHint").hidden=!$("outBtn").hidden; $("inBtn").hidden=!$("outBtn").hidden; p.querySelectorAll("section").forEach(sc=>{if(sc.querySelector("#logBtn"))return;sc.hidden=![...sc.children].some(c=>c.tagName!=="H4"&&!c.hidden)});$("popBtn").classList.toggle("on",!p.hidden);drawPreview()};
 $("inBtn").onclick=()=>{try{sessionStorage.removeItem("rb_skip")}catch(e){}$("pop").hidden=true;showLogin("")};
-const APP_VER="2026-12-24.4";
+const APP_VER="2026-12-24.5";
 $("verHint").textContent="Версия "+APP_VER;
 $("updBtn").onclick=async()=>{
   try{ toast("Обновявам…",4000);
@@ -1902,6 +1943,12 @@ $("updBtn").onclick=async()=>{
 function penShow(){$("penVal").textContent=penMs?(penMs/1000).toFixed(1).replace(".",",")+" с":"не се връща"}
 const penSet=d=>{penMs=Math.max(0,Math.min(10000,penMs+d));penShow();saveSettings()};
 $("penMinus").onclick=()=>penSet(-500); $("penPlus").onclick=()=>penSet(500);
+$("sndTg").onchange=e=>{ sndOn=e.target.checked; saveSettings();
+  if(sndOn){ sndWake();
+    try{ setTimeout(()=>{ if(!snd) return; const n=actx.currentTime;      // кратка проба, за да се чуе
+      snd.g.gain.setTargetAtTime(0.18,n,0.02); snd.g.gain.setTargetAtTime(0,n+0.5,0.05) },60) }catch(_){}
+    toast("Звукът е включен",2000);
+  } else { sndOff(); try{actx&&actx.state==="running"&&actx.suspend()}catch(_){} toast("Звукът е изключен",2000) } };
 $("popClose").onclick=()=>{$("pop").hidden=true;$("popBtn").classList.remove("on")};
 $("pop").addEventListener("pointerdown",e=>{if(e.target===$("pop")){$("pop").hidden=true;$("popBtn").classList.remove("on")}});
 $("newBtn").onclick=()=>{newNote(cur&&cur.folder?cur.folder:"");closeSide()};
@@ -1911,7 +1958,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden) save()});
 addEventListener("pagehide",save);
 
 /* ---------- старт ---------- */
-try{const s=JSON.parse(localStorage.getItem(LSS)||"null");if(s){tip=(K[s.tip]&&s.tip!=="b")?s.tip:"p";eraseMode=s.eraseMode==="line"?"line":"part";color=s.color||color;size=s.size||size;snap=s.snap!==false;ang=s.ang==null?40:s.ang;hlO=s.hlO||32;eraseOnlyH=!!s.eraseOnlyH;penMs=s.penMs==null?1000:+s.penMs}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(LSS)||"null");if(s){tip=(K[s.tip]&&s.tip!=="b")?s.tip:"p";eraseMode=s.eraseMode==="line"?"line":"part";color=s.color||color;size=s.size||size;snap=s.snap!==false;ang=s.ang==null?40:s.ang;hlO=s.hlO||32;eraseOnlyH=!!s.eraseOnlyH;penMs=s.penMs==null?1000:+s.penMs;sndOn=!!s.sndOn}}catch(e){}
 syncUI();
 try{
   const raw=localStorage.getItem(LS);
